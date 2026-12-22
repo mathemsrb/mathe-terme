@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mathe-Trainer: Terme & Binomische Formeln</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Supabase JS Client -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #f0f4f8 0%, #d9e2ec 100%);
+            min-height: 100vh;
+        }
+        .math-font {
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+        .fade-in {
+            animation: fadeIn 0.35s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Echte Bruchdarstellung mit waagrechtem Bruchstrich */
+        .frac {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            vertical-align: middle;
+            margin: 0 0.25rem;
+            line-height: 1.15;
+            font-size: 0.92em;
+        }
+        .frac .num {
+            border-bottom: 2px solid currentColor;
+            padding: 0 0.3rem 0.1rem 0.3rem;
+            text-align: center;
+        }
+        .frac .den {
+            padding: 0.1rem 0.3rem 0 0.3rem;
+            text-align: center;
+        }
+    </style>
+</head>
+<body class="text-slate-800 flex flex-col items-center justify-center p-4 sm:p-6">
+
+    <!-- Hauptcontainer -->
+    <div id="app" class="w-full max-w-2xl bg-white rounded-3xl shadow-xl overflow-hidden border border-slate-100 fade-in">
+        
+        <!-- Header (wird während des Trainings angezeigt) -->
+        <div id="game-header" class="hidden bg-slate-900 text-white px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-indigo-500 flex items-center justify-center font-bold text-lg shadow-inner" id="avatar-initial">S</div>
+                <div>
+                    <div class="text-sm font-bold leading-tight" id="display-student-name">Schüler</div>
+                    <div class="text-xs text-slate-300" id="display-student-class">Klasse</div>
+                </div>
+            </div>
+            <div class="flex items-center gap-4 text-sm font-semibold">
+                <div class="flex items-center gap-1.5 bg-slate-800 px-3 py-1.5 rounded-full">
+                    <span class="text-amber-400">★</span>
+                    <span id="display-xp">0 XP</span>
+                </div>
+                <div class="flex items-center gap-1.5 bg-slate-800 px-3 py-1.5 rounded-full">
+                    <span class="text-orange-400">🔥</span>
+                    <span id="display-streak">0</span>
+                </div>
+                <div class="hidden sm:flex items-center gap-1.5 bg-indigo-600 px-3 py-1.5 rounded-full">
+                    <span id="display-level">Level 1</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Fortschrittsbalken -->
+        <div id="progress-container" class="hidden w-full bg-slate-200 h-2.5">
+            <div id="progress-bar" class="bg-gradient-to-r from-indigo-500 to-emerald-500 h-2.5 transition-all duration-500" style="width: 0%"></div>
+        </div>
+
+        <!-- 1. ANMELDUNG (Schüler / Lehrer) -->
+        <div id="view-login" class="p-6 sm:p-10">
+            <div class="text-center mb-8">
+                <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-indigo-100 text-indigo-600 text-3xl mb-4 shadow-sm">
+                    xʸ
+                </div>
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Mathe-Trainer: Terme</h1>
+                <p class="text-slate-500 mt-2 text-sm sm:text-base">Genial! Mathematik 3 • Seiten 65–71 (Aufgaben 189–237)</p>
+            </div>
+
+            <!-- Schüler Login Formular -->
+            <div id="student-login-box" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1">Dein Vorname</label>
+                    <input type="text" id="input-firstname" placeholder="z. B. Lukas" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1">Deine Klasse</label>
+                    <input type="text" id="input-class" placeholder="z. B. 3a" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-2">Wähle deine Schwierigkeitsstufe</label>
+                    <div class="grid grid-cols-3 gap-2 sm:gap-3">
+                        <button type="button" onclick="selectLevel(1)" id="lvl-btn-1" class="lvl-btn p-3 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 font-bold text-sm text-center transition">
+                            <div>Stufe 1</div>
+                            <div class="text-xs font-normal opacity-80">Einfach</div>
+                        </button>
+                        <button type="button" onclick="selectLevel(2)" id="lvl-btn-2" class="lvl-btn p-3 rounded-xl border-2 border-slate-200 hover:border-indigo-300 text-slate-600 font-bold text-sm text-center transition">
+                            <div>Stufe 2</div>
+                            <div class="text-xs font-normal opacity-80">Mittel</div>
+                        </button>
+                        <button type="button" onclick="selectLevel(3)" id="lvl-btn-3" class="lvl-btn p-3 rounded-xl border-2 border-slate-200 hover:border-indigo-300 text-slate-600 font-bold text-sm text-center transition">
+                            <div>Stufe 3</div>
+                            <div class="text-xs font-normal opacity-80">Profi</div>
+                        </button>
+                    </div>
+                </div>
+                <div id="login-error" class="hidden text-sm text-rose-600 bg-rose-50 p-3 rounded-xl border border-rose-200"></div>
+                <button onclick="startTraining()" class="w-full py-3.5 mt-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-lg shadow-indigo-200 transition transform active:scale-95">
+                    Training starten →
+                </button>
+            </div>
+
+            <!-- Lehrer Login Toggle -->
+            <div class="mt-8 pt-6 border-t border-slate-100 text-center">
+                <button onclick="toggleTeacherLogin()" class="text-sm text-slate-500 hover:text-indigo-600 font-medium transition">
+                    Lehrer-Login öffnen
+                </button>
+                <div id="teacher-login-box" class="hidden mt-4 max-w-xs mx-auto flex gap-2">
+                    <input type="password" id="input-teacher-code" placeholder="Code (6240)" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-500">
+                    <button onclick="loginTeacher()" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white text-sm font-bold rounded-xl transition">
+                        OK
+                    </button>
+                </div>
+                <div id="teacher-error" class="hidden mt-2 text-xs text-rose-600">Falscher Lehrer-Code!</div>
+            </div>
+        </div>
+
+        <!-- 2. AUFGABEN-ANSICHT (ohne Menü, nacheinander) -->
+        <div id="view-quiz" class="hidden p-6 sm:p-8 fade-in">
+            <div class="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+                <span id="q-topic">Kapitel 3.3</span>
+                <span id="q-counter">Aufgabe 1 / 10</span>
+            </div>
+
+            <!-- Info-Badge für Wiederholungsrunde -->
+            <div id="retry-badge" class="hidden mb-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">
+                <span>↻</span> Wiederholungsrunde: Diese Aufgabe hattest du vorher falsch
+            </div>
+
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 mb-6">
+                <div class="text-xs font-bold text-indigo-600 mb-1" id="q-ref">Schulbuch Nr. 189</div>
+                <h2 class="text-lg sm:text-xl font-bold text-slate-800 mb-3" id="q-text">Fragetext</h2>
+                <div id="q-expression" class="text-xl sm:text-2xl math-font text-center py-3 px-4 bg-white rounded-xl border border-slate-200 text-slate-900 shadow-sm">
+                    Ausdruck
+                </div>
+            </div>
+
+            <!-- Eingabebereich -->
+            <div class="space-y-3">
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <input type="text" id="input-answer" placeholder="Deine Antwort eingeben (z. B. 4x+2)" 
+                           onkeypress="if(event.key==='Enter') checkAnswer()"
+                           class="flex-1 px-4 py-3.5 rounded-xl border-2 border-slate-300 focus:outline-none focus:border-indigo-500 text-base font-medium transition">
+                    <button id="btn-check" onclick="checkAnswer()" class="px-6 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-md transition active:scale-95">
+                        Prüfen
+                    </button>
+                </div>
+                <p class="text-xs text-slate-400">Tipp: Potenzen kannst du mit ^ schreiben, z. B. <span class="font-mono bg-slate-100 px-1 rounded">x^2</span> oder <span class="font-mono bg-slate-100 px-1 rounded">a^2+2ab+b^2</span>. Leerzeichen spielen keine Rolle.</p>
+            </div>
+
+            <!-- Feedback-Box -->
+            <div id="feedback-box" class="hidden mt-5 p-4 rounded-2xl border text-sm font-medium fade-in"></div>
+
+            <!-- Schritt-für-Schritt-Hilfe (erscheint nach 3 Fehlversuchen) -->
+            <div id="help-box" class="hidden mt-4 p-5 rounded-2xl bg-amber-50 border-2 border-amber-300 text-slate-800 fade-in">
+                <div class="flex items-center gap-2 font-bold text-amber-800 mb-2">
+                    <span class="text-xl">💡</span> Schritt-für-Schritt Hilfe (3. Fehlversuch)
+                </div>
+                <ol id="help-steps" class="list-decimal list-inside space-y-1.5 text-sm text-amber-950 mb-3"></ol>
+                <div class="text-sm font-bold text-amber-900 bg-amber-100/80 px-3 py-2 rounded-xl">
+                    Lösung: <span id="help-solution" class="math-font"></span>
+                </div>
+            </div>
+
+            <!-- Weiter-Button -->
+            <button id="btn-next" onclick="nextQuestion()" class="hidden w-full mt-5 py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-lg shadow-emerald-200 transition active:scale-95">
+                Nächste Aufgabe →
+            </button>
+        </div>
+
+        <!-- 3. ERGEBNIS-ANSICHT -->
+        <div id="view-result" class="hidden p-8 text-center fade-in">
+            <div class="text-6xl mb-4">🏆</div>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-2">Großartig geschafft!</h2>
+            <p class="text-slate-600 mb-6" id="result-subtitle">Du hast alle Aufgaben dieser Stufe inklusive Wiederholungen abgeschlossen.</p>
+            
+            <div class="grid grid-cols-3 gap-3 max-w-md mx-auto mb-8">
+                <div class="bg-indigo-50 p-4 rounded-2xl border border-indigo-100">
+                    <div class="text-2xl font-extrabold text-indigo-600" id="res-xp">0</div>
+                    <div class="text-xs font-semibold text-indigo-800 mt-1">XP Punkte</div>
+                </div>
+                <div class="bg-emerald-50 p-4 rounded-2xl border border-emerald-100">
+                    <div class="text-2xl font-extrabold text-emerald-600" id="res-first-try">0%</div>
+                    <div class="text-xs font-semibold text-emerald-800 mt-1">Sofort richtig</div>
+                </div>
+                <div class="bg-amber-50 p-4 rounded-2xl border border-amber-100">
+                    <div class="text-2xl font-extrabold text-amber-600" id="res-level">Lvl 1</div>
+                    <div class="text-xs font-semibold text-amber-800 mt-1">Erreicht</div>
+                </div>
+            </div>
+
+            <button onclick="resetToLogin()" class="px-8 py-3.5 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-xl transition shadow-md">
+                Zurück zur Startseite
+            </button>
+        </div>
+
+        <!-- 4. LEHRER-DASHBOARD -->
+        <div id="view-teacher" class="hidden p-6 sm:p-8 fade-in">
+            <div class="flex flex-wrap items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-200">
+                <div>
+                    <h2 class="text-2xl font-extrabold text-slate-900">Lehrer-Dashboard</h2>
+                    <p class="text-sm text-slate-500">Alle gespeicherten Schülerergebnisse (Supabase Cloud-Datenbank)</p>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="clearTeacherData()" class="px-3 py-2 text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-xl transition">
+                        Daten löschen
+                    </button>
+                    <button onclick="resetToLogin()" class="px-4 py-2 text-sm font-bold text-white bg-slate-800 hover:bg-slate-900 rounded-xl transition">
+                        Abmelden
+                    </button>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto rounded-2xl border border-slate-200">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="bg-slate-100 text-slate-600 font-bold">
+                            <th class="p-3">Datum</th>
+                            <th class="p-3">Klasse</th>
+                            <th class="p-3">Vorname</th>
+                            <th class="p-3">Stufe</th>
+                            <th class="p-3">Richtig (1. Versuch)</th>
+                            <th class="p-3">XP</th>
+                        </tr>
+                    </thead>
+                    <tbody id="teacher-table-body" class="divide-y divide-slate-100">
+                        <!-- Wird per JS befüllt -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        /**
+         * SUPABASE KONFIGURATION
+         * Trage hier deine Project URL und deinen Veröffentlichungsschlüssel (sb_publishable_...) ein!
+         */
+        const SUPABASE_URL = "https://chkqzimsksowdttmlrga.supabase.co";
+        const SUPABASE_KEY = "sb_publishable_Ok_OybB4daDWdfUqQ6Apsw_nbqL5bR-";
+        const supabaseClient = (SUPABASE_URL.startsWith("http") && SUPABASE_KEY.startsWith("sb_")) 
+            ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) 
+            : null;
+
+        /**
+         * AUFGABENBANK (Genial! Mathematik 3, S. 65–71)
+         * Aufgeteilt in 3 Schwierigkeitsstufen:
+         * Stufe 1: Grundlagen (Kapitel 3.3, 3.4, 3.5, 3.6 Basis)
+         * Stufe 2: Mittel (Klammern, Ausmultiplizieren, 1.-3. Binomische Formel)
+         * Stufe 3: Profi (Verschachtelte Klammern, komplexe Binome, Brüche, Textaufgaben)
+         */
+        const allQuestions = [
+            // --- STUFE 1: EINFACH ---
+            {
+                level: 1, topic: "3.3 Terme", ref: "Nr. 189 / 190a",
+                text: "Welche Zahl darf bei diesem Term für x NICHT eingesetzt werden? (Gib nur die Zahl ein)",
+                expr: `<span class="frac"><span class="num">1</span><span class="den">3x - 6</span></span>`,
+                answer: ["2"],
+                steps: [
+                    "Der Nenner eines Bruchs darf niemals Null sein.",
+                    "Setze den Nenner gleich 0: 3x - 6 = 0",
+                    "Addiere 6 auf beiden Seiten: 3x = 6",
+                    "Dividiere durch 3: x = 2. Also darf 2 nicht eingesetzt werden."
+                ]
+            },
+            {
+                level: 1, topic: "3.3 Terme", ref: "Nr. 190b",
+                text: "Welche Zahl darf bei diesem Term für x NICHT eingesetzt werden? (Gib nur die Zahl ein)",
+                expr: `<span class="frac"><span class="num">3</span><span class="den">x + 2</span></span>`,
+                answer: ["-2"],
+                steps: [
+                    "Der Nenner darf nicht 0 sein: x + 2 = 0",
+                    "Subtrahiere 2 auf beiden Seiten: x = -2."
+                ]
+            },
+            {
+                level: 3, topic: "3.4 Terme addieren/subtrahieren", ref: "Nr. 205a",
+                text: "Vereinfache den Term mit Brüchen (schreibe z. B. x/24-5y/12):",
+                expr: `<span class="frac"><span class="num">x</span><span class="den">6</span></span> - <span class="frac"><span class="num">y</span><span class="den">4</span></span> - (<span class="frac"><span class="num">x</span><span class="den">8</span></span> + <span class="frac"><span class="num">y</span><span class="den">6</span></span>)`,
+                answer: ["x/24-5y/12", "1/24x-5/12y"],
+                steps: [
+                    "Klammer auflösen: x/6 - y/4 - x/8 - y/6",
+                    "x-Terme auf gemeinsamen Nenner 24: (4x - 3x) / 24 = x/24",
+                    "y-Terme auf gemeinsamen Nenner 12: (-3y - 2y) / 12 = -5y/12",
+                    "Ergebnis: x/24 - 5y/12"
+                ]
+            },
+            {
+                level: 3, topic: "3.6 Binomische Formeln", ref: "Nr. 236g",
+                text: "Wende die 2. binomische Formel an (nutze ^2 für hoch 2 und / für Bruch):",
+                expr: `(5 - <span class="frac"><span class="num">x</span><span class="den">2</span></span>)²`,
+                answer: ["25-5x+x^2/4", "25-5x+(x^2)/4"],
+                steps: [
+                    "a² = 5² = 25",
+                    "2ab = 2 · 5 · (x/2) = 5x",
+                    "b² = (x/2)² = x²/4",
+                    "Ergebnis: 25 - 5x + x²/4"
+                ]
+            },
+            {
+                level: 3, topic: "3.6 Binomische Formeln", ref: "Nr. 237b",
+                text: "Vereinfache so weit wie möglich:",
+                expr: "4xy - [(2x + y)² - 4x²]",
+                answer: ["-y^2", "-y²"],
+                steps: [
+                    "(2x + y)² = 4x² + 4xy + y²",
+                    "In der eckigen Klammer: 4x² + 4xy + y² - 4x² = 4xy + y²",
+                    "Außen: 4xy - (4xy + y²) = 4xy - 4xy - y² = -y^2."
+                ]
+            }
+        ];
+
+        // --- ZUSTANDSVARIABLEN ---
+        let selectedLevel = 1;
+        let studentName = "";
+        let studentClass = "";
+        let queue = [];             // Aktuelle Aufgaben-Warteschlange
+        let retryQueue = [];        // Falsch gelöste Aufgaben für die Wiederholung
+        let currentQuestion = null;
+        let attempts = 0;           // Fehlversuche bei aktueller Aufgabe
+        let isRetryRound = false;
+
+        // Gamification & Statistik
+        let xp = 0;
+        let streak = 0;
+        let totalInitialQuestions = 0;
+        let firstTryCorrect = 0;
+        let solvedCount = 0;
+
+        // --- LOGIN & NAVIGATION ---
+        function selectLevel(lvl) {
+            selectedLevel = lvl;
+            document.querySelectorAll('.lvl-btn').forEach(btn => {
+                btn.className = "lvl-btn p-3 rounded-xl border-2 border-slate-200 hover:border-indigo-300 text-slate-600 font-bold text-sm text-center transition";
+            });
+            document.getElementById(`lvl-btn-${lvl}`).className = "lvl-btn p-3 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 font-bold text-sm text-center transition";
+        }
+
+        function toggleTeacherLogin() {
+            const box = document.getElementById('teacher-login-box');
+            box.classList.toggle('hidden');
+        }
+
+        function loginTeacher() {
+            const code = document.getElementById('input-teacher-code').value.trim();
+            if (code === "6240") {
+                document.getElementById('teacher-error').classList.add('hidden');
+                showView('view-teacher');
+                renderTeacherTable();
+            } else {
+                document.getElementById('teacher-error').classList.remove('hidden');
+            }
+        }
+
+        function showView(viewId) {
+            ['view-login', 'view-quiz', 'view-result', 'view-teacher'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(viewId).classList.remove('hidden');
+            
+            const showHeader = (viewId === 'view-quiz');
+            document.getElementById('game-header').classList.toggle('hidden', !showHeader);
+            document.getElementById('progress-container').classList.toggle('hidden', !showHeader);
+        }
+
+        function startTraining() {
+            const fname = document.getElementById('input-firstname').value.trim();
+            const sclass = document.getElementById('input-class').value.trim();
+            const err = document.getElementById('login-error');
+
+            if (!fname || !sclass) {
+                err.textContent = "Bitte gib deinen Vornamen und deine Klasse ein.";
+                err.classList.remove('hidden');
+                return;
+            }
+            err.classList.add('hidden');
+
+            studentName = fname;
+            studentClass = sclass;
+
+            // Header befüllen
+            document.getElementById('display-student-name').textContent = studentName;
+            document.getElementById('display-student-class').textContent = `Klasse ${studentClass} • Stufe ${selectedLevel}`;
+            document.getElementById('avatar-initial').textContent = studentName.charAt(0).toUpperCase();
+
+            // Aufgaben der gewählten Stufe laden
+            queue = allQuestions.filter(q => q.level === selectedLevel);
+            totalInitialQuestions = queue.length;
+            retryQueue = [];
+            isRetryRound = false;
+            xp = 0;
+            streak = 0;
+            firstTryCorrect = 0;
+            solvedCount = 0;
+
+            updateStatsUI();
+            showView('view-quiz');
+            loadNextQuestion();
+        }
+
+        // --- AUFGABENLOGIK ---
+        function normalize(str) {
+            return str.toLowerCase().replace(/\s+/g, '').replace(/·/g, '*').replace(/²/g, '^2');
+        }
+
+        function loadNextQuestion() {
+            if (queue.length === 0) {
+                if (retryQueue.length > 0) {
+                    // Starte Wiederholungsrunde
+                    queue = [...retryQueue];
+                    retryQueue = [];
+                    isRetryRound = true;
+                } else {
+                    finishTraining();
+                    return;
+                }
+            }
+
+            currentQuestion = queue.shift();
+            attempts = 0;
+
+            document.getElementById('q-topic').textContent = currentQuestion.topic;
+            document.getElementById('q-ref').textContent = `Schulbuch ${currentQuestion.ref}`;
+            document.getElementById('q-text').textContent = currentQuestion.text;
+            document.getElementById('q-expression').innerHTML = currentQuestion.expr;
+            document.getElementById('retry-badge').classList.toggle('hidden', !isRetryRound);
+
+            const remaining = queue.length + retryQueue.length + 1;
+            document.getElementById('q-counter').textContent = isRetryRound ? `Wiederholung (${remaining} offen)` : `Noch ${remaining} Aufgaben`;
+
+            const input = document.getElementById('input-answer');
+            input.value = "";
+            input.disabled = false;
+            input.focus();
+
+            document.getElementById('btn-check').classList.remove('hidden');
+            document.getElementById('btn-next').classList.add('hidden');
+            document.getElementById('feedback-box').classList.add('hidden');
+            document.getElementById('help-box').classList.add('hidden');
+        }
+
+        function checkAnswer() {
+            const inputEl = document.getElementById('input-answer');
+            const userVal = normalize(inputEl.value);
+            if (!userVal) return;
+
+            const isCorrect = currentQuestion.answer.some(ans => normalize(ans) === userVal);
+            const fb = document.getElementById('feedback-box');
+
+            if (isCorrect) {
+                streak++;
+                const earnedXP = attempts === 0 ? 20 : 10;
+                xp += earnedXP;
+                if (attempts === 0 && !isRetryRound) firstTryCorrect++;
+                solvedCount++;
+
+                fb.className = "mt-5 p-4 rounded-2xl border text-sm font-bold bg-emerald-50 border-emerald-200 text-emerald-800 fade-in";
+                fb.innerHTML = `✅ Super! Richtig gelöst! <span class="ml-1 text-emerald-600">+${earnedXP} XP</span>`;
+                fb.classList.remove('hidden');
+
+                inputEl.disabled = true;
+                document.getElementById('btn-check').classList.add('hidden');
+                document.getElementById('btn-next').classList.remove('hidden');
+                updateStatsUI();
+            } else {
+                attempts++;
+                streak = 0;
+                updateStatsUI();
+
+                if (attempts < 3) {
+                    fb.className = "mt-5 p-4 rounded-2xl border text-sm font-medium bg-rose-50 border-rose-200 text-rose-800 fade-in";
+                    fb.innerHTML = `❌ Leider noch nicht richtig. Versuch ${attempts} von 3 – probier es noch einmal!`;
+                    fb.classList.remove('hidden');
+                } else {
+                    // 3. Fehlversuch -> Schritt-für-Schritt Hilfe anzeigen & Aufgabe für Wiederholung merken
+                    fb.className = "mt-5 p-4 rounded-2xl border text-sm font-medium bg-rose-50 border-rose-200 text-rose-800 fade-in";
+                    fb.innerHTML = `❌ 3. Fehlversuch. Schau dir die Schritt-für-Schritt Hilfe an – die Aufgabe kommt am Ende noch einmal!`;
+                    fb.classList.remove('hidden');
+
+                    const stepsList = document.getElementById('help-steps');
+                    stepsList.innerHTML = currentQuestion.steps.map(s => `<li>${s}</li>`).join('');
+                    document.getElementById('help-solution').textContent = currentQuestion.answer[0];
+                    document.getElementById('help-box').classList.remove('hidden');
+
+                    // Für Wiederholung einreihen
+                    retryQueue.push(currentQuestion);
+
+                    inputEl.disabled = true;
+                    document.getElementById('btn-check').classList.add('hidden');
+                    document.getElementById('btn-next').classList.remove('hidden');
+                }
+            }
+        }
+
+        function nextQuestion() {
+            loadNextQuestion();
+        }
+
+        function updateStatsUI() {
+            document.getElementById('display-xp').textContent = `${xp} XP`;
+            document.getElementById('display-streak').textContent = streak;
+            const lvl = Math.floor(xp / 60) + 1;
+            document.getElementById('display-level').textContent = `Level ${lvl}`;
+            const progress = Math.min(100, Math.round((solvedCount / totalInitialQuestions) * 100));
+            document.getElementById('progress-bar').style.width = `${progress}%`;
+        }
+
+        // --- ABSCHLUSS & SPEICHERUNG ---
+        function finishTraining() {
+            const percent = Math.round((firstTryCorrect / totalInitialQuestions) * 100);
+            const finalLvl = Math.floor(xp / 60) + 1;
+
+            document.getElementById('res-xp').textContent = xp;
+            document.getElementById('res-first-try').textContent = `${percent}%`;
+            document.getElementById('res-level').textContent = `Lvl ${finalLvl}`;
+
+            saveResult({
+                student_class: studentClass,
+                student_name: studentName,
+                level: `Stufe ${selectedLevel}`,
+                first_try: `${firstTryCorrect}/${totalInitialQuestions} (${percent}%)`,
+                xp: xp
+            });
+
+            showView('view-result');
+        }
+
+        async function saveResult(entry) {
+            // 1. In Supabase speichern (wenn konfiguriert)
+            if (supabaseClient) {
+                const { error } = await supabaseClient.from('results').insert([entry]);
+                if (error) console.error("Supabase Speicherfehler:", error);
+            }
+            // 2. Zusätzlich lokal als Backup speichern
+            const localEntry = {
+                date: new Date().toLocaleDateString('de-AT') + ' ' + new Date().toLocaleTimeString('de-AT', {hour: '2-digit', minute:'2-digit'}),
+                studentClass: entry.student_class,
+                studentName: entry.student_name,
+                level: entry.level,
+                firstTry: entry.first_try,
+                xp: entry.xp
+            };
+            const data = JSON.parse(localStorage.getItem('mathe_terme_results') || '[]');
+            data.unshift(localEntry);
+            localStorage.setItem('mathe_terme_results', JSON.stringify(data));
+        }
+
+        async function renderTeacherTable() {
+            const tbody = document.getElementById('teacher-table-body');
+            tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-slate-400">Lade Ergebnisse...</td></tr>`;
+
+            let rows = [];
+            if (supabaseClient) {
+                const { data, error } = await supabaseClient
+                    .from('results')
+                    .select('*')
+                    .order('created_at', { ascending: false });
+
+                if (!error && data) {
+                    rows = data.map(row => ({
+                        date: new Date(row.created_at).toLocaleDateString('de-AT') + ' ' + new Date(row.created_at).toLocaleTimeString('de-AT', {hour: '2-digit', minute:'2-digit'}),
+                        studentClass: row.student_class,
+                        studentName: row.student_name,
+                        level: row.level,
+                        firstTry: row.first_try,
+                        xp: row.xp
+                    }));
+                } else {
+                    console.error("Supabase Ladefehler:", error);
+                }
+            } else {
+                rows = JSON.parse(localStorage.getItem('mathe_terme_results') || '[]');
+            }
+
+            if (rows.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-slate-400">Noch keine Ergebnisse gespeichert.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = rows.map(row => `
+                <tr class="hover:bg-slate-50">
+                    <td class="p-3 text-slate-500">${row.date}</td>
+                    <td class="p-3 font-bold">${row.studentClass}</td>
+                    <td class="p-3">${row.studentName}</td>
+                    <td class="p-3"><span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold">${row.level}</span></td>
+                    <td class="p-3 font-medium">${row.firstTry}</td>
+                    <td class="p-3 font-bold text-amber-600">${row.xp} XP</td>
+                </tr>
+            `).join('');
+        }
+
+        async function clearTeacherData() {
+            if (supabaseClient) {
+                await supabaseClient.from('results').delete().neq('id', 0);
+            }
+            localStorage.removeItem('mathe_terme_results');
+            renderTeacherTable();
+        }
+
+        function resetToLogin() {
+            showView('view-login');
+            document.getElementById('input-teacher-code').value = "";
+            document.getElementById('teacher-login-box').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
