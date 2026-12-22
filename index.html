@@ -4,19 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mathe-Trainer: Terme & Binomische Formeln</title>
-    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Supabase JS Client -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <!-- Konfetti-Effekt beim Level-Aufstieg -->
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
-    <!-- Google Fonts: Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
         body {
             font-family: 'Inter', sans-serif;
-            background: linear-gradient(135deg, #f0f4f8 0%, #d9e2ec 100%);
-            min-height: 100vh;
+            background: linear-gradient(135deg, #eef2ff 0%, #f8fafc 50%, #ecfdf5 100%);
         }
         .math-font {
             font-family: 'Courier New', Courier, monospace;
@@ -37,37 +32,31 @@
             align-items: stretch;
             vertical-align: middle;
             margin: 0 0.25rem;
-            line-height: 1.15;
-            font-size: 0.92em;
+            text-align: center;
+            line-height: 1.1;
         }
         .frac .num {
-            border-bottom: 2px solid currentColor;
-            padding: 0 0.35rem 0.1rem 0.35rem;
-            text-align: center;
-            width: 100%;
+            border-bottom: 2px solid #0f172a;
+            padding: 0 0.25rem 0.1rem;
         }
         .frac .den {
-            padding: 0.1rem 0.35rem 0 0.35rem;
-            text-align: center;
-            width: 100%;
+            padding: 0.1rem 0.25rem 0;
         }
     </style>
 </head>
-<body class="text-slate-800 flex flex-col items-center justify-center p-4 sm:p-6">
+<body class="min-h-screen flex items-center justify-center p-3 sm:p-6 text-slate-800">
+    <div class="w-full max-w-3xl bg-white rounded-3xl shadow-xl border border-slate-200 overflow-hidden">
 
-    <!-- Hauptcontainer -->
-    <div id="app" class="w-full max-w-2xl bg-white rounded-3xl shadow-xl overflow-hidden border border-slate-100 fade-in">
-        
-        <!-- Header (wird während des Trainings angezeigt) -->
-        <div id="game-header" class="hidden bg-slate-900 text-white px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+        <!-- TOP HEADER (nur im Quiz sichtbar) -->
+        <div id="game-header" class="hidden bg-slate-900 text-white px-5 py-4 flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-full bg-indigo-500 flex items-center justify-center font-bold text-lg shadow-inner" id="avatar-initial">S</div>
+                <div id="avatar-initial" class="w-10 h-10 rounded-full bg-indigo-500 flex items-center justify-center font-extrabold text-lg">L</div>
                 <div>
-                    <div class="text-sm font-bold leading-tight" id="display-student-name">Schüler</div>
-                    <div class="text-xs text-slate-300" id="display-student-class">Schulort</div>
+                    <div id="display-student-name" class="font-bold text-sm sm:text-base leading-tight">Schüler</div>
+                    <div id="display-student-class" class="text-xs text-slate-400">Stufe 1</div>
                 </div>
             </div>
-            <div class="flex items-center gap-4 text-sm font-semibold">
+            <div class="flex items-center gap-3 sm:gap-4 text-sm font-semibold">
                 <div class="flex items-center gap-1.5 bg-slate-800 px-3 py-1.5 rounded-full">
                     <span class="text-amber-400">★</span>
                     <span id="display-xp">0 XP</span>
@@ -92,7 +81,7 @@
             <div id="progress-bar" class="bg-gradient-to-r from-indigo-500 to-emerald-500 h-2.5 transition-all duration-500" style="width: 0%"></div>
         </div>
 
-        <!-- 1. ANMELDUNG (Schüler / Lehrer) -->
+        <!-- 1. ANMELDUNG (Nur Vorname / Lehrer) -->
         <div id="view-login" class="p-6 sm:p-10">
             <div class="text-center mb-8">
                 <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-indigo-100 text-indigo-600 text-3xl mb-4 shadow-sm">
@@ -105,7 +94,7 @@
             <div id="student-login-box" class="space-y-4">
                 <div>
                     <label class="block text-sm font-semibold text-slate-700 mb-1">Dein Vorname</label>
-                    <input type="text" id="input-firstname" placeholder="z. B. Lukas" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                    <input type="text" id="input-firstname" placeholder="z. B. Lukas" onkeypress="if(event.key==='Enter') startTraining()" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
                 </div>
                 <div id="login-error" class="hidden text-sm text-rose-600 bg-rose-50 p-3 rounded-xl border border-rose-200"></div>
                 <button onclick="startTraining()" class="w-full py-3.5 mt-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-lg shadow-indigo-200 transition transform active:scale-95">
@@ -119,7 +108,7 @@
                     Lehrer-Login öffnen
                 </button>
                 <div id="teacher-login-box" class="hidden mt-4 max-w-xs mx-auto flex gap-2">
-                    <input type="password" id="input-teacher-code" placeholder="Code eingeben" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-500">
+                    <input type="password" id="input-teacher-code" placeholder="Code eingeben" onkeypress="if(event.key==='Enter') loginTeacher()" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-500">
                     <button onclick="loginTeacher()" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white text-sm font-bold rounded-xl transition">
                         OK
                     </button>
@@ -128,11 +117,11 @@
             </div>
         </div>
 
-        <!-- 2. AUFGABEN-ANSICHT (ohne Menü, nacheinander) -->
+        <!-- 2. AUFGABEN-ANSICHT -->
         <div id="view-quiz" class="hidden p-6 sm:p-8 fade-in">
             <div class="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
                 <span id="q-topic">Kapitel 3.3</span>
-                <span id="q-counter">Aufgabe 1 / 10</span>
+                <span id="q-counter">Aufgabe 1 / 8</span>
             </div>
 
             <!-- Info-Badge für Wiederholungsrunde -->
@@ -157,24 +146,41 @@
                         Prüfen
                     </button>
                 </div>
-                <!-- Potenzen-Editor -->
+                <!-- Potenzen-, Malpunkt- & Bruch-Editor -->
                 <div class="flex flex-wrap items-center gap-1.5 pt-1">
                     <span class="text-xs font-semibold text-slate-500 mr-1">Editor:</span>
-                    <button type="button" onclick="insertSymbol('^2')" class="px-3 py-1.5 text-sm font-bold bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 text-slate-700 rounded-lg border border-slate-200 transition active:scale-95">□²</button>
-                    <button type="button" onclick="insertSymbol('^3')" class="px-3 py-1.5 text-sm font-bold bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 text-slate-700 rounded-lg border border-slate-200 transition active:scale-95">□³</button>
-                    <button type="button" onclick="insertSymbol('^4')" class="px-3 py-1.5 text-sm font-bold bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 text-slate-700 rounded-lg border border-slate-200 transition active:scale-95">□⁴</button>
+                    <button type="button" onclick="insertSymbol('²')" class="px-3 py-1.5 text-sm font-bold bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 text-slate-700 rounded-lg border border-slate-200 transition active:scale-95">□²</button>
+                    <button type="button" onclick="insertSymbol('³')" class="px-3 py-1.5 text-sm font-bold bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 text-slate-700 rounded-lg border border-slate-200 transition active:scale-95">□³</button>
+                    <button type="button" onclick="insertSymbol('⁴')" class="px-3 py-1.5 text-sm font-bold bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 text-slate-700 rounded-lg border border-slate-200 transition active:scale-95">□⁴</button>
                     <button type="button" onclick="insertSymbol('^')" class="px-3 py-1.5 text-sm font-bold bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 text-slate-700 rounded-lg border border-slate-200 transition active:scale-95">^</button>
-                    <button type="button" onclick="insertSymbol('/')" class="px-3 py-1.5 text-sm font-bold bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 text-slate-700 rounded-lg border border-slate-200 transition active:scale-95">/</button>
+                    <button type="button" onclick="insertSymbol('·')" title="Malpunkt" class="px-3 py-1.5 text-sm font-bold bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 text-slate-700 rounded-lg border border-slate-200 transition active:scale-95">·</button>
+                    <button type="button" onclick="toggleFractionBuilder()" title="Bruch mit Bruchstrich eingeben" class="px-3 py-1.5 text-sm font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg border border-indigo-200 transition active:scale-95">
+                        <span class="frac" style="font-size:0.7em; margin:0;"><span class="num" style="border-bottom-width:1.5px;">a</span><span class="den">b</span></span>
+                    </button>
                     <button type="button" onclick="insertSymbol('(')" class="px-3 py-1.5 text-sm font-bold bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 text-slate-700 rounded-lg border border-slate-200 transition active:scale-95">(</button>
                     <button type="button" onclick="insertSymbol(')')" class="px-3 py-1.5 text-sm font-bold bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 text-slate-700 rounded-lg border border-slate-200 transition active:scale-95">)</button>
                 </div>
-                <p class="text-xs text-slate-400">Tipp: Potenzen kannst du mit ^ oder dem Editor eingeben, z. B. <span class="font-mono bg-slate-100 px-1 rounded">x^2</span>. Leerzeichen spielen keine Rolle.</p>
+                <!-- Visueller Bruch-Editor -->
+                <div id="fraction-builder" class="hidden mt-2 p-3 rounded-xl bg-indigo-50 border border-indigo-200 flex flex-wrap items-center gap-3 fade-in">
+                    <span class="text-xs font-bold text-indigo-800">Bruch einfügen:</span>
+                    <div class="inline-flex flex-col items-center">
+                        <input type="text" id="frac-num" placeholder="Zähler" class="w-24 px-2 py-1 text-center text-sm font-bold rounded-lg border border-indigo-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <div class="w-24 h-0.5 bg-slate-800 my-1"></div>
+                        <input type="text" id="frac-den" placeholder="Nenner" class="w-24 px-2 py-1 text-center text-sm font-bold rounded-lg border border-indigo-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                               onkeypress="if(event.key==='Enter') insertFraction()">
+                    </div>
+                    <div class="flex gap-1.5">
+                        <button type="button" onclick="insertFraction()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg transition active:scale-95">Einfügen</button>
+                        <button type="button" onclick="toggleFractionBuilder()" class="px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-600 text-xs font-bold rounded-lg border border-slate-200 transition">Schließen</button>
+                    </div>
+                </div>
+                <p class="text-xs text-slate-400">Tipp: Nutze den Editor für Potenzen (<span class="font-mono bg-slate-100 px-1 rounded">x²</span>), den Malpunkt (<span class="font-mono bg-slate-100 px-1 rounded">·</span>) oder Brüche. Leerzeichen spielen keine Rolle.</p>
             </div>
 
-            <!-- Multiple-Choice Bereich (für Grafik- & Auswahlaufgaben) -->
+            <!-- Multiple-Choice Bereich -->
             <div id="mc-area" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
 
-            <!-- Term-Baukasten Bereich (Blöcke anklicken & zusammenbauen) -->
+            <!-- Term-Baukasten Bereich -->
             <div id="blocks-area" class="hidden space-y-4">
                 <div id="blocks-dropzone" class="min-h-[64px] p-3 rounded-2xl border-2 border-dashed border-indigo-300 bg-indigo-50/40 flex flex-wrap items-center justify-center gap-2">
                     <span class="text-sm text-slate-400">Klicke die Blöcke unten in der richtigen Reihenfolge an.</span>
@@ -186,7 +192,7 @@
                 </div>
             </div>
 
-            <!-- Zuordnungs-Bereich (Paare finden) -->
+            <!-- Zuordnungs-Bereich -->
             <div id="match-area" class="hidden space-y-3">
                 <p class="text-xs text-slate-500 text-center">Klicke zuerst links eine Beschreibung an und danach rechts die passende Karte.</p>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -211,7 +217,7 @@
             <!-- Feedback-Box -->
             <div id="feedback-box" class="hidden mt-5 p-4 rounded-2xl border text-sm font-bold"></div>
 
-            <!-- Schritt-für-Schritt Hilfe (erscheint beim 3. Fehlversuch) -->
+            <!-- Schritt-für-Schritt Hilfe -->
             <div id="help-box" class="hidden mt-4 p-5 rounded-2xl bg-amber-50 border border-amber-200 text-sm text-amber-900 space-y-2 fade-in">
                 <div class="font-extrabold text-amber-800 flex items-center gap-2">
                     <span>💡</span> Schritt-für-Schritt Hilfe
@@ -223,13 +229,12 @@
             </div>
         </div>
 
-        <!-- 5. LEVEL-UP OVERLAY (Konfetti + automatischer Aufstieg) -->
+        <!-- 5. LEVEL-UP OVERLAY -->
         <div id="view-levelup" class="hidden p-8 sm:p-10 text-center fade-in">
             <div class="text-6xl mb-4">🎉</div>
             <h2 class="text-2xl sm:text-3xl font-extrabold text-indigo-600 mb-2" id="levelup-title">Stufe geschafft!</h2>
-            <p class="text-slate-600 text-base sm:text-lg mb-4" id="levelup-text">Herzlichen Glückwunsch! Du steigst automatisch in die nächste Stufe auf...</p>
+            <p class="text-slate-600 text-base sm:text-lg mb-4" id="levelup-text">Schau dir dein Feedback in Ruhe an und starte dann die nächste Stufe.</p>
             
-            <!-- Motivations-Feedback & Vergleich mit Mitspielern -->
             <div id="levelup-motivation" class="mb-4 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 font-semibold text-sm sm:text-base"></div>
             <div id="levelup-personal" class="hidden mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-semibold text-xs sm:text-sm"></div>
             <div id="levelup-badges" class="mb-4 flex flex-wrap justify-center gap-2"></div>
@@ -246,7 +251,7 @@
             <!-- Gemeinsames Klassen-Ziel -->
             <div class="mb-5 p-4 rounded-2xl bg-indigo-50 border border-indigo-200 text-left">
                 <div class="flex justify-between items-center text-xs font-bold text-indigo-900 mb-1.5">
-                    <span>🤝 Gemeinsames Schulort-Ziel</span>
+                    <span>🤝 Gemeinsames Ziel</span>
                     <span id="class-goal-text">0 / 2000 XP</span>
                 </div>
                 <div class="w-full bg-indigo-200 rounded-full h-2.5 overflow-hidden">
@@ -260,7 +265,7 @@
             </button>
         </div>
 
-        <!-- 3. ERGEBNIS-ANSICHT (Nach Abschluss aller 5 Stufen) -->
+        <!-- 3. ERGEBNIS-ANSICHT -->
         <div id="view-result" class="hidden p-8 sm:p-10 text-center fade-in">
             <div class="text-6xl mb-4">🏆</div>
             <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-2">Großartig geschafft!</h2>
@@ -362,101 +367,14 @@
     </div>
 
     <script>
-        /**
-         * SUPABASE KONFIGURATION
-         * Trage hier deine Project URL und deinen Veröffentlichungsschlüssel (sb_publishable_...) ein!
-         */
         const SUPABASE_URL = "https://chkqzimsksowdttmlrga.supabase.co";
         const SUPABASE_KEY = "sb_publishable_Ok_OybB4daDWdfUqQ6Apsw_nbqL5bR-";
-        const supabaseClient = (SUPABASE_URL.startsWith("http") && SUPABASE_KEY.startsWith("sb_")) 
-            ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) 
+        const supabaseClient = (window.supabase && SUPABASE_URL.startsWith("http") && SUPABASE_KEY.startsWith("sb_"))
+            ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
             : null;
 
-        /**
-         * AUFGABENBANK (Genial! Mathematik 3, S. 65–71)
-         * Aufgeteilt in 3 Schwierigkeitsstufen:
-         * Stufe 1: Grundlagen (Kapitel 3.3, 3.4, 3.5, 3.6 Basis)
-         * Stufe 2: Mittel (Klammern, Ausmultiplizieren, 1.-3. Binomische Formel)
-         * Stufe 3: Profi (Verschachtelte Klammern, komplexe Binome, Brüche, Textaufgaben)
-         */
         const allQuestions = [
-            // --- STUFE 1: EINFACH ---
-            {
-                level: 1, topic: "3.3 Terme", ref: "Nr. 189 / 190a",
-                text: "Welche Zahl darf bei diesem Term für x NICHT eingesetzt werden? (Gib nur die Zahl ein)",
-                expr: `<span class="frac"><span class="num">1</span><span class="den">3x - 6</span></span>`,
-                answer: ["2"],
-                steps: [
-                    "Der Nenner eines Bruchs darf niemals Null sein.",
-                    "Setze den Nenner gleich 0: 3x - 6 = 0",
-                    "Addiere 6 auf beiden Seiten: 3x = 6",
-                    "Dividiere durch 3: x = 2. Also darf 2 nicht eingesetzt werden."
-                ]
-            },
-            {
-                level: 1, topic: "3.3 Terme", ref: "Nr. 190b",
-                text: "Welche Zahl darf bei diesem Term für x NICHT eingesetzt werden? (Gib nur die Zahl ein)",
-                expr: `<span class="frac"><span class="num">3</span><span class="den">x + 2</span></span>`,
-                answer: ["-2"],
-                steps: [
-                    "Der Nenner darf nicht 0 sein: x + 2 = 0",
-                    "Subtrahiere 2 auf beiden Seiten: x = -2."
-                ]
-            },
-            {
-                level: 1, topic: "3.3 Terme", ref: "Nr. 191b",
-                text: "Setze für x = 9 ein und berechne den Wert des Terms:",
-                expr: "4 · (x - 2)",
-                answer: ["28"],
-                steps: [
-                    "Setze 9 für x ein: 4 · (9 - 2)",
-                    "Zuerst die Klammer: 9 - 2 = 7",
-                    "Dann multiplizieren: 4 · 7 = 28."
-                ]
-            },
-            {
-                level: 1, topic: "3.4 Terme addieren/subtrahieren", ref: "Nr. 197a",
-                text: "Vereinfache den Term:",
-                expr: "a + a + a",
-                answer: ["3a"],
-                steps: [
-                    "Alle Variablen sind gleich (a).",
-                    "Zähle zusammen: 1a + 1a + 1a = 3a."
-                ]
-            },
-            {
-                level: 1, topic: "3.4 Terme addieren/subtrahieren", ref: "Nr. 197e",
-                text: "Vereinfache den Term:",
-                expr: "3x + y - x + 2x",
-                answer: ["4x+y", "y+4x"],
-                steps: [
-                    "Ordne nach gleichen Variablen: 3x - x + 2x + y",
-                    "Rechne die x-Terme zusammen: 3x - 1x + 2x = 4x",
-                    "Ergebnis: 4x + y."
-                ]
-            },
-            {
-                level: 1, topic: "3.5 Terme multiplizieren", ref: "Nr. 211a",
-                text: "Multipliziere und ordne:",
-                expr: "8 · a · 5",
-                answer: ["40a"],
-                steps: [
-                    "Multipliziere zuerst die Zahlen: 8 · 5 = 40",
-                    "Hänge die Variable an: 40a."
-                ]
-            },
-            {
-                level: 1, topic: "3.5 Terme multiplizieren", ref: "Nr. 212a",
-                text: "Multipliziere die Klammer aus:",
-                expr: "3 · (a + b)",
-                answer: ["3a+3b"],
-                steps: [
-                    "Verteilungsgesetz: 3 · a + 3 · b",
-                    "Ergebnis: 3a + 3b."
-                ]
-            },
-
-            // --- STUFE 2: MITTEL ---
+            // --- STUFE 2 ---
             {
                 level: 2, topic: "3.4 Terme addieren/subtrahieren", ref: "Nr. 198c",
                 text: "Löse die Klammer auf und vereinfache:",
@@ -484,87 +402,35 @@
                 text: "Multipliziere aus (achte auf Potenzen):",
                 expr: "x · (2x + 3)",
                 answer: ["2x^2+3x", "2x²+3x"],
-                steps: [
-                    "x · 2x = 2x²",
-                    "x · 3 = 3x",
-                    "Ergebnis: 2x^2 + 3x."
-                ]
+                steps: ["x · 2x = 2x²", "x · 3 = 3x", "Ergebnis: 2x^2 + 3x."]
             },
             {
                 level: 2, topic: "3.5 Terme multiplizieren", ref: "Nr. 219d",
                 text: "Hebe den größten gemeinsamen Faktor heraus:",
                 expr: "10 + 5x",
                 answer: ["5(2+x)", "5*(2+x)", "5(x+2)", "5*(x+2)"],
-                steps: [
-                    "Beide Summanden sind durch 5 teilbar.",
-                    "10 : 5 = 2 und 5x : 5 = x.",
-                    "Ergebnis: 5(2 + x)."
-                ]
+                steps: ["Beide Summanden sind durch 5 teilbar.", "10 : 5 = 2 und 5x : 5 = x.", "Ergebnis: 5(2 + x)."]
             },
             {
                 level: 2, topic: "3.6 Binomische Formeln", ref: "Nr. 225c",
                 text: "Wende die 1. binomische Formel an:",
                 expr: "(a + 2)²",
                 answer: ["a^2+4a+4", "a²+4a+4"],
-                steps: [
-                    "Formel: (a + b)² = a² + 2ab + b²",
-                    "a² + 2 · a · 2 + 2²",
-                    "Ergebnis: a^2 + 4a + 4."
-                ]
+                steps: ["Formel: (a + b)² = a² + 2ab + b²", "a² + 2 · a · 2 + 2²", "Ergebnis: a^2 + 4a + 4."]
             },
             {
                 level: 2, topic: "3.6 Binomische Formeln", ref: "Nr. 226c",
                 text: "Wende die 2. binomische Formel an:",
                 expr: "(x - 4)²",
                 answer: ["x^2-8x+16", "x²-8x+16"],
-                steps: [
-                    "Formel: (a - b)² = a² - 2ab + b²",
-                    "x² - 2 · x · 4 + 4²",
-                    "Ergebnis: x^2 - 8x + 16."
-                ]
+                steps: ["Formel: (a - b)² = a² - 2ab + b²", "x² - 2 · x · 4 + 4²", "Ergebnis: x^2 - 8x + 16."]
             },
             {
                 level: 2, topic: "3.6 Binomische Formeln", ref: "Nr. 227b",
                 text: "Wende die 3. binomische Formel an:",
                 expr: "(m + 2)(m - 2)",
                 answer: ["m^2-4", "m²-4"],
-                steps: [
-                    "Formel: (a + b)(a - b) = a² - b²",
-                    "m² - 2² = m^2 - 4."
-                ]
-            },
-
-            // --- NEUE INTERAKTIVE AUFGABENFORMATE (Stufe 1–3) ---
-            {
-                level: 1, type: "mc", topic: "3.3 Terme & Geometrie", ref: "",
-                text: "Was beschreibt der folgende Term?",
-                expr: `<div class="flex flex-col items-center gap-3">
-                    <svg width="150" height="140" viewBox="0 0 150 140" class="mx-auto">
-                        <rect x="35" y="25" width="80" height="80" fill="#fed7cc" stroke="#fb7185" stroke-width="4" rx="2"/>
-                        <text x="75" y="18" text-anchor="middle" font-size="14" font-family="Inter, sans-serif" fill="#334155">a</text>
-                        <text x="75" y="124" text-anchor="middle" font-size="14" font-family="Inter, sans-serif" fill="#334155">a</text>
-                        <text x="20" y="70" text-anchor="middle" font-size="14" font-family="Inter, sans-serif" fill="#334155">a</text>
-                        <text x="130" y="70" text-anchor="middle" font-size="14" font-family="Inter, sans-serif" fill="#334155">a</text>
-                    </svg>
-                    <div class="text-xl font-bold math-font">4 · a</div>
-                </div>`,
-                options: ["Umfang eines Quadrates", "Umfang eines Dreiecks", "Umfang eines Kreises"],
-                answer: ["Umfang eines Quadrates"],
-                steps: [
-                    "Ein Quadrat hat 4 gleich lange Seiten mit der Länge a.",
-                    "Der Umfang ist die Summe aller 4 Seiten: a + a + a + a = 4 · a."
-                ]
-            },
-            {
-                level: 1, type: "blocks", topic: "3.3 Terme bilden", ref: "",
-                text: "Bilde den Term zu diesem Satz:",
-                expr: "20 Schokoladentafeln werden an 4 Kinder verteilt.",
-                blocks: ["20", ":", "4", "+", "-", "·"],
-                answer: ["20:4"],
-                steps: [
-                    "„verteilt an“ bedeutet eine Division (:).",
-                    "20 Tafeln geteilt durch 4 Kinder ergibt den Term: 20 : 4."
-                ]
+                steps: ["Formel: (a + b)(a - b) = a² - b²", "m² - 2² = m^2 - 4."]
             },
             {
                 level: 2, type: "mc", topic: "3.3 Terme & Geometrie", ref: "",
@@ -579,10 +445,7 @@
                 </div>`,
                 options: ["Flächeninhalt eines Kreises", "Umfang eines Rechtecks", "Umfang eines Dreiecks"],
                 answer: ["Umfang eines Rechtecks"],
-                steps: [
-                    "Ein Rechteck hat zwei Seiten der Länge a und zwei Seiten der Länge b.",
-                    "Der Umfang ist 2 · a + 2 · b = 2 · (a + b)."
-                ]
+                steps: ["Ein Rechteck hat zwei Seiten der Länge a und zwei Seiten der Länge b.", "Der Umfang ist 2 · a + 2 · b = 2 · (a + b)."]
             },
             {
                 level: 2, type: "match", topic: "3.3 Zahlen & Beschreibungen", ref: "",
@@ -596,14 +459,9 @@
                     { left: "x ist ein Viertel von 40.", right: "10" }
                 ],
                 answer: ["Alle Paare richtig zugeordnet"],
-                steps: [
-                    "3,7 hat ein Komma → Dezimalzahl.",
-                    "16 : 4 = 4 und 24 : 4 = 6 → 4 ist gemeinsamer Teiler.",
-                    "33 : 3 = 11 → ganzzahliges Vielfaches von 3.",
-                    "19 ist nur durch 1 und 19 teilbar → Primzahl.",
-                    "40 : 4 = 10 → ein Viertel von 40."
-                ]
+                steps: ["3,7 hat ein Komma → Dezimalzahl.", "16 : 4 = 4 und 24 : 4 = 6 → 4.", "33 : 3 = 11 → Vielfaches von 3.", "19 → Primzahl.", "40 : 4 = 10 → ein Viertel."]
             },
+            // --- STUFE 3 ---
             {
                 level: 3, type: "match", topic: "3.3 Terme zuordnen", ref: "",
                 text: "Ordne jedem Satz den richtigen Term zu.",
@@ -615,185 +473,119 @@
                     { left: "Claudia ist dreimal so alt wie Erik und Dennis zusammen.", right: "3 · (x + y)" }
                 ],
                 answer: ["Alle Paare richtig zugeordnet"],
-                steps: [
-                    "„halb so viele“ → x : 2.",
-                    "„doppelt so alt“ → 2 · x.",
-                    "3 Schildkröten + dreimal 3 Katzen → 3 + 3 · 3.",
-                    "Summe von Erik (x) und Dennis (y) mal 3 → 3 · (x + y)."
-                ]
+                steps: ["„halb so viele“ → x : 2.", "„doppelt so alt“ → 2 · x.", "3 + dreimal 3 → 3 + 3 · 3.", "Summe mal 3 → 3 · (x + y)."]
             },
             {
                 level: 3, topic: "3.5 Terme multiplizieren", ref: "Nr. 215a",
                 text: "Multipliziere die beiden Klammern aus und fasse zusammen:",
                 expr: "(x + 3) · (x + 2)",
                 answer: ["x^2+5x+6", "x²+5x+6"],
-                steps: [
-                    "Jeden Term der ersten Klammer mit jedem der zweiten multiplizieren: x² + 2x + 3x + 6",
-                    "Zusammenfassen: 2x + 3x = 5x",
-                    "Ergebnis: x^2 + 5x + 6."
-                ]
+                steps: ["x² + 2x + 3x + 6", "2x + 3x = 5x", "Ergebnis: x^2 + 5x + 6."]
             },
             {
                 level: 3, topic: "3.6 Binomische Formeln", ref: "Nr. 232a",
                 text: "Welches Binom wurde hier quadriert? (z. B. (a+b)^2)",
                 expr: "49a² + 14ab + b²",
                 answer: ["(7a+b)^2", "(7a+b)²", "(b+7a)^2"],
-                steps: [
-                    "Wurzel aus 49a² ist 7a.",
-                    "Wurzel aus b² ist b.",
-                    "Prüfe den Mittelterm: 2 · 7a · b = 14ab (stimmt!).",
-                    "Ergebnis: (7a + b)^2."
-                ]
+                steps: ["Wurzel aus 49a² ist 7a.", "Wurzel aus b² ist b.", "Mittelterm: 2 · 7a · b = 14ab.", "Ergebnis: (7a + b)^2."]
             },
             {
                 level: 3, topic: "3.6 Binomische Formeln", ref: "Nr. 233a",
                 text: "Vereinfache den Term so weit wie möglich:",
                 expr: "(x + y)² + (x - y)²",
                 answer: ["2x^2+2y^2", "2x²+2y²"],
-                steps: [
-                    "Erstes Binom: x² + 2xy + y²",
-                    "Zweites Binom: x² - 2xy + y²",
-                    "Addieren: +2xy und -2xy fallen weg → 2x^2 + 2y^2."
-                ]
+                steps: ["x² + 2xy + y² + x² - 2xy + y²", "+2xy und -2xy fallen weg → 2x^2 + 2y^2."]
             },
             {
                 level: 3, topic: "3.6 Binomische Formeln", ref: "Nr. 236g",
                 text: "Berechne mit Hilfe der binomischen Formel:",
                 expr: `(5 - <span class="frac"><span class="num">x</span><span class="den">2</span></span>)²`,
                 answer: ["25-5x+x^2/4", "25-5x+1/4x^2"],
-                steps: [
-                    "2. binomische Formel: 5² - 2 · 5 · (x/2) + (x/2)²",
-                    "5² = 25",
-                    "2 · 5 · (x/2) = 5x",
-                    "(x/2)² = x^2/4 → Ergebnis: 25 - 5x + x^2/4."
-                ]
+                steps: ["5² - 2 · 5 · (x/2) + (x/2)²", "Ergebnis: 25 - 5x + x^2/4."]
             },
-
-            // --- STUFE 4: FORTGESCHRITTEN (Klammern, Ausmultiplizieren, Zusammenfassen) ---
+            // --- STUFE 4 ---
             {
                 level: 4, topic: "Terme vereinfachen", ref: "",
                 text: "Löse die Klammern auf und fasse so weit wie möglich zusammen:",
                 expr: "5a - (2a - 3b) + 4b",
                 answer: ["3a+7b", "7b+3a"],
-                steps: [
-                    "Minus vor der Klammer dreht alle Vorzeichen in der Klammer um: 5a - 2a + 3b + 4b.",
-                    "Gleiche Variablen zusammenfassen: 5a - 2a = 3a und 3b + 4b = 7b.",
-                    "Ergebnis: 3a + 7b."
-                ]
+                steps: ["5a - 2a + 3b + 4b", "Ergebnis: 3a + 7b."]
             },
             {
                 level: 4, topic: "Terme vereinfachen", ref: "",
                 text: "Multipliziere aus und vereinfache:",
                 expr: "3(2x + 4) - 2(x - 5)",
                 answer: ["4x+22", "22+4x"],
-                steps: [
-                    "Erste Klammer: 3 · 2x + 3 · 4 = 6x + 12.",
-                    "Zweite Klammer (Minus beachten!): -2 · x - 2 · (-5) = -2x + 10.",
-                    "Zusammenfassen: 6x - 2x = 4x und 12 + 10 = 22 → Ergebnis: 4x + 22."
-                ]
+                steps: ["6x + 12 - 2x + 10", "Ergebnis: 4x + 22."]
             },
             {
                 level: 4, topic: "Terme vereinfachen", ref: "",
                 text: "Vereinfache den Term (achte auf die Potenzen):",
                 expr: "4x² - 3x + 2x² + 7x - 5",
                 answer: ["6x^2+4x-5", "6x²+4x-5"],
-                steps: [
-                    "Ordne nach Potenzen: (4x² + 2x²) + (-3x + 7x) - 5.",
-                    "x²-Terme: 6x².",
-                    "x-Terme: +4x. Zahl: -5 → Ergebnis: 6x^2 + 4x - 5."
-                ]
+                steps: ["(4x² + 2x²) + (-3x + 7x) - 5", "Ergebnis: 6x^2 + 4x - 5."]
             },
             {
                 level: 4, topic: "Terme vereinfachen", ref: "",
                 text: "Multipliziere aus und fasse zusammen:",
                 expr: "2x(3x - 1) - 4x² + 5x",
                 answer: ["2x^2+3x", "2x²+3x"],
-                steps: [
-                    "Ausmultiplizieren: 6x² - 2x - 4x² + 5x.",
-                    "x²-Terme: 6x² - 4x² = 2x².",
-                    "x-Terme: -2x + 5x = +3x → Ergebnis: 2x^2 + 3x."
-                ]
+                steps: ["6x² - 2x - 4x² + 5x", "Ergebnis: 2x^2 + 3x."]
             },
             {
                 level: 4, topic: "Terme vereinfachen", ref: "",
                 text: "Löse die Klammern von innen nach außen auf:",
                 expr: "8x - [2x + (3x - 4)]",
                 answer: ["3x+4", "4+3x"],
-                steps: [
-                    "Innere Klammer (Plus davor): 8x - [2x + 3x - 4] = 8x - [5x - 4].",
-                    "Eckige Klammer (Minus davor): 8x - 5x + 4.",
-                    "Zusammenfassen: 3x + 4."
-                ]
+                steps: ["8x - [5x - 4]", "8x - 5x + 4 = 3x + 4."]
             },
-
-            // --- STUFE 5: MEISTER (Verschachtelte Klammern, Doppelklammern, Brüche) ---
+            // --- STUFE 5 ---
             {
                 level: 5, topic: "Meister: Doppelklammern", ref: "",
                 text: "Multipliziere aus und fasse zusammen:",
                 expr: "(2x + 3)(x - 4) + 5x",
                 answer: ["2x^2-12", "2x²-12"],
-                steps: [
-                    "Doppelklammer: 2x·x + 2x·(-4) + 3·x + 3·(-4) = 2x² - 8x + 3x - 12 = 2x² - 5x - 12.",
-                    "Addiere +5x: -5x + 5x fällt weg.",
-                    "Ergebnis: 2x^2 - 12."
-                ]
+                steps: ["2x² - 5x - 12 + 5x", "Ergebnis: 2x^2 - 12."]
             },
             {
                 level: 5, topic: "Meister: Binome kombinieren", ref: "",
                 text: "Vereinfache den Term so weit wie möglich:",
                 expr: "(3x - 2)² - (x + 2)(x - 2)",
                 answer: ["8x^2-12x+8", "8x²-12x+8"],
-                steps: [
-                    "1. Teil (2. binomische Formel): 9x² - 12x + 4.",
-                    "2. Teil (3. binomische Formel): x² - 4.",
-                    "Subtrahieren (Klammer!): 9x² - 12x + 4 - (x² - 4) = 9x² - 12x + 4 - x² + 4 = 8x^2 - 12x + 8."
-                ]
+                steps: ["9x² - 12x + 4 - (x² - 4)", "Ergebnis: 8x^2 - 12x + 8."]
             },
             {
                 level: 5, topic: "Meister: Brüche vereinfachen", ref: "",
                 text: "Fasse die Bruchterme zusammen:",
                 expr: `<span class="frac"><span class="num">x</span><span class="den">2</span></span> + <span class="frac"><span class="num">x</span><span class="den">4</span></span> - <span class="frac"><span class="num">x</span><span class="den">4</span></span>`,
                 answer: ["x/2", "1/2x", "0,5x", "0.5x"],
-                steps: [
-                    "+ x/4 und - x/4 heben sich gegenseitig auf.",
-                    "Es bleibt nur x/2 übrig."
-                ]
+                steps: ["+ x/4 und - x/4 heben sich auf.", "Ergebnis: x/2."]
             },
             {
                 level: 5, topic: "Meister: Verschachtelte Klammern", ref: "",
                 text: "Löse alle Klammern auf und vereinfache:",
                 expr: "10a - {4a - [2a - (a + 3)]}",
                 answer: ["7a-3", "-3+7a"],
-                steps: [
-                    "Innere runde Klammer: 2a - (a + 3) = 2a - a - 3 = a - 3.",
-                    "Eckige Klammer: 4a - [a - 3] = 4a - a + 3 = 3a + 3.",
-                    "Geschweifte Klammer: 10a - {3a + 3} = 10a - 3a - 3 = 7a - 3."
-                ]
+                steps: ["10a - {4a - [a - 3]}", "10a - {3a + 3}", "Ergebnis: 7a - 3."]
             },
             {
                 level: 5, topic: "Meister: Herausheben", ref: "",
                 text: "Hebe den größten gemeinsamen Faktor heraus:",
                 expr: "12x³ - 8x² + 4x",
                 answer: ["4x(3x^2-2x+1)", "4x*(3x^2-2x+1)", "4x(3x²-2x+1)"],
-                steps: [
-                    "Die Zahlen 12, 8 und 4 haben den gemeinsamen Teiler 4.",
-                    "Alle Terme enthalten mindestens einmal die Variable x.",
-                    "Also heben wir 4x heraus: 4x(3x^2 - 2x + 1)."
-                ]
+                steps: ["Gemeinsamer Faktor ist 4x.", "Ergebnis: 4x(3x^2 - 2x + 1)."]
             }
         ];
 
-        // --- ZUSTANDSVARIABLEN ---
+        // --- ZUSTAND ---
         let selectedLevel = 1;
         let studentName = "";
-        let studentClass = "";
-        let queue = [];             // Aktuelle Aufgaben-Warteschlange
-        let retryQueue = [];        // Falsch gelöste Aufgaben für die Wiederholung
+        let studentClass = "Allgemein";
+        let queue = [];
+        let retryQueue = [];
         let currentQuestion = null;
-        let attempts = 0;           // Fehlversuche bei aktueller Aufgabe
+        let attempts = 0;
         let isRetryRound = false;
-
-        // Gamification & Statistik
         let xp = 0;
         let streak = 0;
         let totalInitialQuestions = 0;
@@ -811,7 +603,6 @@
         let teacherAllRows = [];
         let teacherFilteredRows = [];
 
-        // Einfache Sound-Effekte über Web Audio API (ohne externe Dateien)
         function playTone(type) {
             if (!soundEnabled) return;
             try {
@@ -861,83 +652,75 @@
             document.getElementById('btn-hint-joker').classList.add('hidden');
         }
 
-        // Zufallsgenerator-Hilfsfunktion
         function randInt(min, max) {
             return Math.floor(Math.random() * (max - min + 1)) + min;
         }
 
-        // Zufallsgenerator für Stufe 1 (bei jedem Login neue Aufgaben, Variablen, Rechenzeichen & Koeffizienten)
+        // Zufallsgenerator für Stufe 1 (startet IMMER mit Kapitel 3.3 in variierenden Formaten)
         function generateLevel1Questions() {
-            const generated = [];
+            const level33 = [];
+            const otherQuestions = [];
             const vars = ["a", "b", "m", "n", "x", "y"];
             const pickVar = () => vars[randInt(0, vars.length - 1)];
 
-            // 1. Bruchnenner-Ausschluss (Typ 190a): a / (b*v ± b*c)
-            const v1 = pickVar();
-            const c1 = randInt(2, 6);
-            const b1 = randInt(2, 5);
-            const a1 = randInt(1, 9);
+            const sideVar = ["a", "s", "x"][randInt(0, 2)];
+            level33.push({
+                level: 1, type: "mc", topic: "3.3 Terme & Geometrie", ref: "",
+                text: "Was beschreibt der folgende Term?",
+                expr: `<div class="flex flex-col items-center gap-3">
+                    <svg width="150" height="140" viewBox="0 0 150 140" class="mx-auto">
+                        <rect x="35" y="25" width="80" height="80" fill="#fed7cc" stroke="#fb7185" stroke-width="4" rx="2"/>
+                        <text x="75" y="18" text-anchor="middle" font-size="14" font-family="Inter, sans-serif" fill="#334155">${sideVar}</text>
+                        <text x="75" y="124" text-anchor="middle" font-size="14" font-family="Inter, sans-serif" fill="#334155">${sideVar}</text>
+                        <text x="20" y="70" text-anchor="middle" font-size="14" font-family="Inter, sans-serif" fill="#334155">${sideVar}</text>
+                        <text x="130" y="70" text-anchor="middle" font-size="14" font-family="Inter, sans-serif" fill="#334155">${sideVar}</text>
+                    </svg>
+                    <div class="text-xl font-bold math-font">4 · ${sideVar}</div>
+                </div>`,
+                options: ["Umfang eines Quadrates", "Umfang eines Dreiecks", "Umfang eines Kreises"],
+                answer: ["Umfang eines Quadrates"],
+                steps: [`Ein Quadrat hat 4 gleich lange Seiten mit der Länge ${sideVar}.`, `Der Umfang ist 4 · ${sideVar}.`]
+            });
+
+            const totalItems = randInt(3, 6) * 4;
+            const kids = randInt(2, 5);
+            level33.push({
+                level: 1, type: "blocks", topic: "3.3 Terme bilden", ref: "",
+                text: "Bilde den Term zu diesem Satz:",
+                expr: `${totalItems} Schokoladentafeln werden an ${kids} Kinder verteilt.`,
+                blocks: [String(totalItems), ":", String(kids), "+", "-", "·"],
+                answer: [`${totalItems}:${kids}`],
+                steps: ["„verteilt an“ bedeutet eine Division (:).", `${totalItems} : ${kids}.`]
+            });
+
+            const v1 = pickVar(), c1 = randInt(2, 6), b1 = randInt(2, 5), a1 = randInt(1, 9);
             const op1 = Math.random() < 0.5 ? "-" : "+";
             const ans1 = op1 === "-" ? c1 : -c1;
-            generated.push({
+            level33.push({
                 level: 1, topic: "3.3 Terme", ref: "",
                 text: `Welche Zahl darf bei diesem Term für ${v1} NICHT eingesetzt werden? (Gib nur die Zahl ein)`,
                 expr: `<span class="frac"><span class="num">${a1}</span><span class="den">${b1}${v1} ${op1} ${b1 * c1}</span></span>`,
                 answer: [String(ans1)],
-                steps: [
-                    "Der Nenner eines Bruchs darf niemals Null sein.",
-                    `Setze den Nenner gleich 0: ${b1}${v1} ${op1} ${b1 * c1} = 0`,
-                    `${op1 === "-" ? "Addiere" : "Subtrahiere"} ${b1 * c1}: ${b1}${v1} = ${op1 === "-" ? b1 * c1 : -b1 * c1}`,
-                    `Dividiere durch ${b1}: ${v1} = ${ans1}.`
-                ]
+                steps: ["Der Nenner darf nicht 0 sein.", `${b1}${v1} ${op1} ${b1 * c1} = 0`, `${v1} = ${ans1}.`]
             });
 
-            // 2. Bruchnenner-Ausschluss (Typ 190b): a / (v ± c)
-            const v2 = pickVar();
-            const a2 = randInt(2, 9);
-            const c2 = randInt(2, 8);
-            const op2 = Math.random() < 0.5 ? "+" : "-";
-            const ans2 = op2 === "+" ? -c2 : c2;
-            generated.push({
-                level: 1, topic: "3.3 Terme", ref: "",
-                text: `Welche Zahl darf bei diesem Term für ${v2} NICHT eingesetzt werden? (Gib nur die Zahl ein)`,
-                expr: `<span class="frac"><span class="num">${a2}</span><span class="den">${v2} ${op2} ${c2}</span></span>`,
-                answer: [String(ans2)],
-                steps: [
-                    `Der Nenner darf nicht 0 sein: ${v2} ${op2} ${c2} = 0`,
-                    `${op2 === "+" ? "Subtrahiere" : "Addiere"} ${c2} auf beiden Seiten: ${v2} = ${ans2}.`
-                ]
-            });
-
-            // 3. Einsetzen (Typ 191b): m * (v ± s)
-            const v3 = pickVar();
-            const m3 = randInt(2, 6);
-            const s3 = randInt(1, 6);
+            const v3 = pickVar(), m3 = randInt(2, 6), s3 = randInt(1, 6);
             const op3 = Math.random() < 0.5 ? "-" : "+";
             const x3 = randInt(s3 + 2, s3 + 9);
             const inner3 = op3 === "-" ? (x3 - s3) : (x3 + s3);
-            const res3 = m3 * inner3;
-            generated.push({
+            level33.push({
                 level: 1, topic: "3.3 Terme", ref: "",
                 text: `Setze für ${v3} = ${x3} ein und berechne den Wert des Terms:`,
                 expr: `${m3} · (${v3} ${op3} ${s3})`,
-                answer: [String(res3)],
-                steps: [
-                    `Setze ${x3} für ${v3} ein: ${m3} · (${x3} ${op3} ${s3})`,
-                    `Zuerst die Klammer: ${x3} ${op3} ${s3} = ${inner3}`,
-                    `Dann multiplizieren: ${m3} · ${inner3} = ${res3}.`
-                ]
+                answer: [String(m3 * inner3)],
+                steps: [`${m3} · (${x3} ${op3} ${s3})`, `Zuerst Klammer: ${inner3}`, `${m3} · ${inner3} = ${m3 * inner3}.`]
             });
 
-            // 4. Addieren gleicher Variablen mit Potenz
-            const v4 = pickVar();
-            const exp4 = randInt(2, 3);
-            const sup4 = exp4 === 2 ? "²" : "³";
-            const k4a = randInt(2, 5);
-            const k4b = randInt(1, 4);
+            const v4 = pickVar(), exp4 = randInt(2, 3), sup4 = exp4 === 2 ? "²" : "³";
+            const k4a = randInt(2, 5), k4b = randInt(1, 4);
             const op4 = Math.random() < 0.5 ? "+" : "-";
             const res4 = op4 === "+" ? (k4a + k4b) : (k4a - k4b);
-            generated.push({
+            otherQuestions.push({
                 level: 1, topic: "3.4 Terme addieren/subtrahieren", ref: "",
                 text: "Vereinfache den Term:",
                 expr: `${k4a}${v4}${sup4} ${op4} ${k4b === 1 ? "" : k4b}${v4}${sup4}`,
@@ -945,293 +728,78 @@
                     res4 === 1 ? `${v4}^${exp4}` : res4 === -1 ? `-${v4}^${exp4}` : `${res4}${v4}^${exp4}`,
                     res4 === 1 ? `${v4}${sup4}` : res4 === -1 ? `-${v4}${sup4}` : `${res4}${v4}${sup4}`
                 ],
-                steps: [
-                    `Gleiche Variable (${v4}) und gleiche Hochzahl (${exp4}).`,
-                    `Rechne die Koeffizienten zusammen: ${k4a} ${op4} ${k4b} = ${res4}.`,
-                    `Ergebnis: ${res4}${v4}^${exp4}.`
-                ]
+                steps: [`Koeffizienten zusammenrechnen: ${k4a} ${op4} ${k4b} = ${res4}.`, `Ergebnis: ${res4}${v4}^${exp4}.`]
             });
 
-            // 5. Vereinfachen (Typ 197e): p*v1 + y - q*v1 + r*v1
-            const v5 = "x";
-            const w5 = "y";
-            const p5 = randInt(3, 8);
-            const q5 = randInt(1, p5 - 1);
-            const r5 = randInt(1, 5);
-            const sum5 = p5 - q5 + r5;
-            generated.push({
+            const p5 = randInt(3, 8), q5 = randInt(1, p5 - 1), r5 = randInt(1, 5), sum5 = p5 - q5 + r5;
+            otherQuestions.push({
                 level: 1, topic: "3.4 Terme addieren/subtrahieren", ref: "",
                 text: "Vereinfache den Term:",
-                expr: `${p5}${v5} + ${w5} - ${q5 === 1 ? "" : q5}${v5} + ${r5 === 1 ? "" : r5}${v5}`,
-                answer: [`${sum5}${v5}+${w5}`, `${w5}+${sum5}${v5}`],
-                steps: [
-                    `Ordne nach gleichen Variablen: ${p5}${v5} - ${q5 === 1 ? "" : q5}${v5} + ${r5 === 1 ? "" : r5}${v5} + ${w5}`,
-                    `Rechne die ${v5}-Terme zusammen: ${p5} - ${q5} + ${r5} = ${sum5}${v5}`,
-                    `Ergebnis: ${sum5}${v5} + ${w5}.`
-                ]
+                expr: `${p5}x + y - ${q5 === 1 ? "" : q5}x + ${r5 === 1 ? "" : r5}x`,
+                answer: [`${sum5}x+y`, `y+${sum5}x`],
+                steps: [`x-Terme: ${p5} - ${q5} + ${r5} = ${sum5}x`, `Ergebnis: ${sum5}x + y.`]
             });
 
-            // 6. Multiplizieren (Typ 211a): m * v * n
-            const m6 = randInt(2, 9);
-            const n6 = randInt(2, 9);
-            const v6 = pickVar();
-            generated.push({
+            const m6 = randInt(2, 9), n6 = randInt(2, 9), v6 = pickVar();
+            otherQuestions.push({
                 level: 1, topic: "3.5 Terme multiplizieren", ref: "",
                 text: "Multipliziere und ordne:",
                 expr: `${m6} · ${v6} · ${n6}`,
                 answer: [`${m6 * n6}${v6}`],
-                steps: [
-                    `Multipliziere zuerst die Zahlen: ${m6} · ${n6} = ${m6 * n6}`,
-                    `Hänge die Variable an: ${m6 * n6}${v6}.`
-                ]
+                steps: [`${m6} · ${n6} = ${m6 * n6}`, `Ergebnis: ${m6 * n6}${v6}.`]
             });
 
-            // 7. Ausmultiplizieren (Typ 212a): k * (a ± b)
-            const k7 = randInt(2, 8);
-            const op7 = Math.random() < 0.5 ? "+" : "-";
-            generated.push({
+            const k7 = randInt(2, 8), op7 = Math.random() < 0.5 ? "+" : "-";
+            otherQuestions.push({
                 level: 1, topic: "3.5 Terme multiplizieren", ref: "",
                 text: "Multipliziere die Klammer aus:",
                 expr: `${k7} · (a ${op7} b)`,
                 answer: [`${k7}a${op7}${k7}b`],
-                steps: [
-                    `Verteilungsgesetz: ${k7} · a ${op7} ${k7} · b`,
-                    `Ergebnis: ${k7}a ${op7} ${k7}b.`
-                ]
+                steps: [`${k7} · a ${op7} ${k7} · b = ${k7}a ${op7} ${k7}b.`]
             });
 
-            // 8. Binomische Formel (1. oder 2.) mit zufälligem Koeffizienten
-            const v8 = pickVar();
-            const k8 = randInt(1, 3);
-            const b8 = randInt(1, 6);
-            const op8 = Math.random() < 0.5 ? "+" : "-";
+            const v8 = pickVar(), k8 = randInt(1, 3), b8 = randInt(1, 6), op8 = Math.random() < 0.5 ? "+" : "-";
             const aTerm8 = k8 === 1 ? v8 : `${k8}${v8}`;
             const aSq8 = k8 * k8 === 1 ? `${v8}^2` : `${k8 * k8}${v8}^2`;
-            const mid = 2 * k8 * b8;
-            const b2 = b8 * b8;
-            generated.push({
+            const mid = 2 * k8 * b8, b2 = b8 * b8;
+            otherQuestions.push({
                 level: 1, topic: "3.6 Binomische Formeln", ref: "",
                 text: `Wende die ${op8 === "+" ? "1." : "2."} binomische Formel an:`,
                 expr: `(${aTerm8} ${op8} ${b8})²`,
                 answer: [`${aSq8}${op8}${mid}${v8}+${b2}`, `${aSq8.replace('^2','²')}${op8}${mid}${v8}+${b2}`],
-                steps: [
-                    `${op8 === "+" ? "1." : "2."} binomische Formel: (a ${op8} b)² = a² ${op8} 2ab + b²`,
-                    `Hier ist a = ${aTerm8} und b = ${b8}.`,
-                    `Ergebnis: ${aSq8} ${op8} ${mid}${v8} + ${b2}.`
-                ]
+                steps: [`Ergebnis: ${aSq8} ${op8} ${mid}${v8} + ${b2}.`]
             });
 
-            // Reihenfolge mischen
-            for (let i = generated.length - 1; i > 0; i--) {
+            for (let i = level33.length - 1; i > 0; i--) {
                 const j = Math.floor(Math.random() * (i + 1));
-                [generated[i], generated[j]] = [generated[j], generated[i]];
+                [level33[i], level33[j]] = [level33[j], level33[i]];
             }
-            return generated;
+            for (let i = otherQuestions.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [otherQuestions[i], otherQuestions[j]] = [otherQuestions[j], otherQuestions[i]];
+            }
+            return [...level33, ...otherQuestions];
         }
 
-        // --- FORTSCHRITT SPEICHERN & LADEN (pro Schüler) ---
         function getProgressKey() {
             return `mathe_progress_${studentClass.toLowerCase()}_${studentName.toLowerCase()}`;
         }
 
         function saveProgress() {
-            if (!studentName || !studentClass) return;
-            const state = {
-                selectedLevel,
-                queue,
-                retryQueue,
-                currentQuestion,
-                isRetryRound,
-                xp,
-                streak,
-                totalInitialQuestions,
-                firstTryCorrect,
-                solvedCount
-            };
-            localStorage.setItem(getProgressKey(), JSON.stringify(state));
+            if (!studentName) return;
+            localStorage.setItem(getProgressKey(), JSON.stringify({
+                selectedLevel, queue, retryQueue, currentQuestion, isRetryRound,
+                xp, streak, totalInitialQuestions, firstTryCorrect, solvedCount
+            }));
         }
 
         function clearProgress() {
-            if (!studentName || !studentClass) return;
+            if (!studentName) return;
             localStorage.removeItem(getProgressKey());
         }
 
-        // --- LOGIN & NAVIGATION ---
-        // Erweiterte lokale PLZ → Schulort-Zuordnung für Österreich (datenschutzfreundlich, ohne externe API)
-        const plzMap = {
-            // Wien (Bezirke 1010–1230)
-            "1010": "Wien", "1020": "Wien", "1030": "Wien", "1040": "Wien", "1050": "Wien",
-            "1060": "Wien", "1070": "Wien", "1080": "Wien", "1090": "Wien", "1100": "Wien",
-            "1110": "Wien", "1120": "Wien", "1130": "Wien", "1140": "Wien", "1150": "Wien",
-            "1160": "Wien", "1170": "Wien", "1180": "Wien", "1190": "Wien", "1200": "Wien",
-            "1210": "Wien", "1220": "Wien", "1230": "Wien",
-            // Niederösterreich (Auswahl größerer Orte & Bezirke)
-            "2000": "Stockerau", "2100": "Korneuburg", "2320": "Schwechat", "2340": "Mödling",
-            "2500": "Baden", "2620": "Neunkirchen", "2700": "Wiener Neustadt", "3002": "Purkersdorf",
-            "3100": "St. Pölten", "3270": "Scheibbs", "3300": "Amstetten", "3390": "Melk",
-            "3400": "Klosterneuburg", "3430": "Tulln", "3500": "Krems an der Donau", "3580": "Horn",
-            "3910": "Zwettl", "3950": "Gmünd",
-            // Oberösterreich
-            "4020": "Linz", "4030": "Linz", "4040": "Linz", "4050": "Traun", "4060": "Leonding",
-            "4240": "Freistadt", "4320": "Perg", "4400": "Steyr", "4470": "Enns",
-            "4560": "Kirchdorf an der Krems", "4600": "Wels", "4710": "Grieskirchen", "4810": "Gmunden",
-            "4840": "Vöcklabruck", "4910": "Ried im Innkreis", "5280": "Braunau am Inn",
-            // Salzburg
-            "5020": "Salzburg", "5023": "Salzburg", "5026": "Salzburg", "5061": "Elsbethen",
-            "5071": "Wals-Siezenheim", "5082": "Grödig", "5400": "Hallein", "5500": "Bischofshofen",
-            "5600": "St. Johann im Pongau", "5700": "Zell am See", "5760": "Saalfelden", "5580": "Tamsweg",
-            // Tirol
-            "6020": "Innsbruck", "6060": "Hall in Tirol", "6130": "Schwaz", "6200": "Jenbach",
-            "6240": "Rattenberg",
-            "6300": "Wörgl", "6330": "Kufstein", "6370": "Kitzbühel", "6410": "Telfs",
-            "6460": "Imst", "6500": "Landeck", "6600": "Reutte", "9900": "Lienz",
-            // Vorarlberg
-            "6700": "Bludenz", "6800": "Feldkirch", "6830": "Rankweil", "6845": "Hohenems",
-            "6850": "Dornbirn", "6890": "Lustenau", "6900": "Bregenz", "6922": "Wolfurt",
-            // Burgenland
-            "7000": "Eisenstadt", "7100": "Neusiedl am See", "7210": "Mattersburg",
-            "7350": "Oberpullendorf", "7400": "Oberwart", "7540": "Güssing", "8380": "Jennersdorf",
-            // Steiermark (Graz, Graz-Umgebung & Bezirksstädte)
-            "8010": "Graz", "8020": "Graz", "8041": "Graz", "8042": "Graz", "8043": "Graz",
-            "8044": "Graz", "8045": "Graz", "8046": "Graz", "8047": "Graz", "8051": "Graz",
-            "8052": "Graz", "8053": "Graz", "8054": "Graz", "8055": "Graz",
-            "8062": "Kumberg", "8071": "Hausmannstätten", "8072": "Fernitz-Mellach",
-            "8073": "Feldkirchen bei Graz", "8074": "Raaba-Grambach", "8075": "Hart bei Graz",
-            "8076": "Vasoldsberg", "8077": "Gössendorf", "8081": "Heiligenkreuz am Waasen",
-            "8101": "Gratkorn", "8111": "Gratwein-Straßengel", "8112": "Gratwein-Straßengel",
-            "8120": "Peggau", "8130": "Frohnleiten", "8141": "Premstätten", "8143": "Dobl-Zwaring",
-            "8144": "Tobelbad", "8151": "Hitzendorf", "8160": "Weiz", "8181": "St. Ruprecht an der Raab",
-            "8200": "Gleisdorf", "8230": "Hartberg", "8262": "Ilz", "8280": "Fürstenfeld",
-            "8330": "Feldbach", "8350": "Fehring", "8401": "Kalsdorf bei Graz", "8402": "Werndorf",
-            "8410": "Wildon", "8430": "Leibnitz", "8435": "Wagna", "8480": "Mureck",
-            "8490": "Bad Radkersburg", "8501": "Lieboch", "8502": "Lannach", "8510": "Stainz",
-            "8530": "Deutschlandsberg", "8570": "Voitsberg", "8580": "Köflach", "8600": "Bruck an der Mur",
-            "8605": "Kapfenberg", "8680": "Mürzzuschlag", "8700": "Leoben", "8720": "Knittelfeld",
-            "8750": "Judenburg", "8850": "Murau", "8940": "Liezen", "8970": "Schladming",
-            // Kärnten
-            "9020": "Klagenfurt", "9063": "Maria Saal", "9073": "Klagenfurt-Viktring",
-            "9100": "Völkermarkt", "9201": "Krumpendorf", "9220": "Velden am Wörther See",
-            "9300": "St. Veit an der Glan", "9400": "Wolfsberg", "9500": "Villach",
-            "9560": "Feldkirchen in Kärnten", "9620": "Hermagor", "9800": "Spittal an der Drau"
-        };
-
-        // Lokale Auswahl von Mittelschulen (MS) und Gymnasien (AHS) nach PLZ
-        const schoolsByPlz = {
-            "1010": ["MS Stubenbastei", "Akademisches Gymnasium Wien", "Schottengymnasium"],
-            "1020": ["MS Pazmanitengasse", "BG/BRG Vereinsgasse", "GRG Zirkusgasse"],
-            "1030": ["MS Petrusgasse", "BG/BRG Boerhaavegasse", "GRG Hagenmüllergasse"],
-            "1040": ["MS Schäffergasse", "Theresianische Akademie", "GRG Wiedner Gymnasium"],
-            "1050": ["MS Embelgasse", "BG/BRG Reinprechtsdorfer Straße", "GRG Waltergasse"],
-            "1060": ["MS Corneliusgasse", "BRG Rahlgasse", "GRG Marchettigasse"],
-            "1070": ["MS Neubaugasse", "BG/BRG Kandlgasse", "GRG Westbahnstraße"],
-            "1080": ["MS Pfeilgasse", "BG/BRG Albertgasse", "Piaristengymnasium"],
-            "1090": ["MS Hahngasse", "BG/BRG Wasagasse", "GRG Grünentorgasse"],
-            "1100": ["MS Knöllgasse", "BG/BRG Pichelmayergasse", "GRG Kundmanngasse (Außenstelle)"],
-            "1120": ["MS Rosasgasse", "BG/BRG Fichtnergasse", "GRG Rosasgasse"],
-            "1130": ["MS Wenzgasse", "BG/BRG Wenzgasse", "GRG ERP"],
-            "1140": ["MS Linzer Straße", "BG/BRG Astgasse", "GRG Auf der Schmelz"],
-            "1150": ["MS Schinaglgasse", "BG/BRG Henriettenplatz", "GRG Diefenbachgasse"],
-            "1160": ["MS Koppstraße", "BG/BRG Maroltingergasse", "GRG Schuhmeierplatz"],
-            "1170": ["MS Parhamerplatz", "BG/BRG Geblergasse", "GRG Klostergasse"],
-            "1180": ["MS Schopenhauerstraße", "BG/BRG Klostergasse", "GRG Haizingergasse"],
-            "1190": ["MS In der Krim", "BG/BRG Billrothstraße", "GRG Krottenbachstraße"],
-            "1210": ["MS Franklinplatz", "BG/BRG Franklinstraße", "GRG Ödenburger Straße"],
-            "1220": ["MS Konstanziagasse", "BG/BRG Contiweg", "GRG Bernoullistraße"],
-            "1230": ["MS Anton-Baumgartner-Straße", "BG/BRG Geblergasse (Liesing)", "GRG Alt Erlaa"],
-            "2700": ["MS Herzog Leopold", "BG/BRG Zehnergasse", "BHAK/BHAS & Gymnasium Babenbergerring"],
-            "3100": ["MS St. Pölten Zentrum", "BG/BRG Josefstraße", "ORG St. Pölten"],
-            "3500": ["MS Krems", "BG/BRG Piaristengasse", "BRG Ringstraße Krems"],
-            "4020": ["MS Bindermichl", "Akademisches Gymnasium Linz", "BG/BRG Ramsauerstraße"],
-            "4600": ["MS Wels Pernau", "BG/BRG Dr.-Schauer-Straße", "BRG Wallererstraße"],
-            "4400": ["MS Steyr Tabor", "BG/BRG Michaelerplatz", "BRG Steyr"],
-            "5020": ["MS Nonntal", "Akademisches Gymnasium Salzburg", "BG/BRG Zaunergasse"],
-            "6020": ["MS Innsbruck Pembaurstraße", "Akademisches Gymnasium Innsbruck", "BRG Adolf-Pichler-Platz"],
-            "6240": ["MS Rattenberg", "BG/BRG Wörgl (Region)", "BORG Rattenberg (Region)"],
-            "6330": ["MS Kufstein", "BG/BRG Kufstein"],
-            "6800": ["MS Feldkirch", "BG/BRG Rebberggasse", "BG/BRG Schillerstraße"],
-            "6900": ["MS Bregenz Stadt", "BG/BRG Blumenstraße", "BG Gallusstraße"],
-            "7000": ["MS Eisenstadt", "BG/BRG Kurzwernhartgasse", "Gymnasium der Diözese Eisenstadt"],
-            "8010": ["MS St. Leonhard", "Akademisches Gymnasium Graz", "BG/BRG Lichtenfelsgasse", "BG/BRG Carneri"],
-            "8020": ["MS Gries", "BG/BRG Pestalozzi", "BG/BRG Keplerstraße", "BG/BRG Dreihackengasse"],
-            "8041": ["MS Liebenau", "BG/BRG Liebenau"],
-            "8045": ["MS Andritz", "BG/BRG Andritz"],
-            "8200": ["MS Gleisdorf", "BG/BRG Gleisdorf"],
-            "8600": ["MS Bruck an der Mur", "BG/BRG Bruck an der Mur"],
-            "8605": ["MS Kapfenberg", "BG/BRG Kapfenberg"],
-            "8700": ["MS Leoben", "BG/BRG Leoben Altstadt", "BG/BRG Neu Leicester"],
-            "9020": ["MS Klagenfurt", "Ingeborg-Bachmann-Gymnasium", "BG/BRG Viktring"],
-            "9500": ["MS Villach", "BG/BRG St. Martin", "Perau-Gymnasium"]
-        };
-
-        // Optional: Vollständige Schulliste aus eigener Datei schools-at.json laden (CORS-frei & datenschutzfreundlich)
-        // Format der schools-at.json: { "8010": ["MS ...", "BG/BRG ..."], "6240": ["MS Rattenberg", ...] }
-        (async function loadExternalSchoolsJson() {
-            try {
-                const res = await fetch('schools-at.json', { cache: 'no-cache' });
-                if (!res.ok) return;
-                const externalData = await res.json();
-                if (externalData && typeof externalData === 'object') {
-                    Object.assign(schoolsByPlz, externalData);
-                }
-            } catch (e) {
-                // Kein Fehler für den Nutzer – Fallback auf die integrierte schoolsByPlz-Liste
-            }
-        })();
-
-        // Datalist für Autovervollständigung befüllen
-        (function initPlzDatalist() {
-            const list = document.getElementById('plz-list');
-            if (!list) return;
-            list.innerHTML = Object.entries(plzMap)
-                .map(([plz, ort]) => `<option value="${plz} ${ort}"></option>`)
-                .join('');
-        })();
-
-        // Aktualisiert die Schulauswahl (MS & Gymnasien) passend zur erkannten 4-stelligen PLZ
-        function updateSchoolDropdownByPlz(plz) {
-            const box = document.getElementById('school-select-box');
-            const select = document.getElementById('input-school');
-            if (!box || !select) return;
-
-            const schools = schoolsByPlz[plz];
-            if (schools && schools.length > 0) {
-                select.innerHTML = `<option value="">Bitte Schule wählen (optional)...</option>` +
-                    schools.map(s => `<option value="${s}">${s}</option>`).join('') +
-                    `<option value="__OTHER__">Andere MS / Gymnasium (nur Ort nutzen)</option>`;
-                box.classList.remove('hidden');
-            } else {
-                select.innerHTML = `<option value="">Bitte Schule wählen...</option>`;
-                box.classList.add('hidden');
-            }
-        }
-
-        // Erkennt eine 4-stellige PLZ und ergänzt den passenden Ort automatisch
-        function handleSchoolLocationInput(input) {
-            const val = input.value.trim();
-            const hint = document.getElementById('plz-hint');
-            const match4 = val.match(/^(\d{4})$/);
-            const matchPrefix = val.match(/^(\d{4})\s+/);
-
-            if (match4 && plzMap[match4[1]]) {
-                const full = `${match4[1]} ${plzMap[match4[1]]}`;
-                input.value = full;
-                if (hint) {
-                    hint.textContent = `✓ Erkannt: ${full}`;
-                    hint.classList.remove('hidden');
-                }
-                updateSchoolDropdownByPlz(match4[1]);
-            } else if (matchPrefix && schoolsByPlz[matchPrefix[1]]) {
-                if (hint) hint.classList.add('hidden');
-                updateSchoolDropdownByPlz(matchPrefix[1]);
-            } else {
-                if (hint) hint.classList.add('hidden');
-                updateSchoolDropdownByPlz("");
-            }
-        }
-
         function toggleTeacherLogin() {
-            const box = document.getElementById('teacher-login-box');
-            box.classList.toggle('hidden');
+            document.getElementById('teacher-login-box').classList.toggle('hidden');
         }
 
         function loginTeacher() {
@@ -1250,7 +818,6 @@
                 document.getElementById(id).classList.add('hidden');
             });
             document.getElementById(viewId).classList.remove('hidden');
-            
             const showHeader = (viewId === 'view-quiz');
             document.getElementById('game-header').classList.toggle('hidden', !showHeader);
             document.getElementById('progress-container').classList.toggle('hidden', !showHeader);
@@ -1259,18 +826,15 @@
         function startTraining() {
             const fname = document.getElementById('input-firstname').value.trim();
             const err = document.getElementById('login-error');
-
             if (!fname) {
                 err.textContent = "Bitte gib deinen Vornamen ein.";
                 err.classList.remove('hidden');
                 return;
             }
             err.classList.add('hidden');
-
             studentName = fname;
             studentClass = "Allgemein";
 
-            // Prüfen, ob ein gespeicherter Fortschritt für diesen Schüler existiert
             const savedRaw = localStorage.getItem(getProgressKey());
             if (savedRaw) {
                 try {
@@ -1285,24 +849,18 @@
                         totalInitialQuestions = saved.totalInitialQuestions || 1;
                         firstTryCorrect = saved.firstTryCorrect || 0;
                         solvedCount = saved.solvedCount || 0;
-                        if (saved.currentQuestion) {
-                            queue.unshift(saved.currentQuestion);
-                        }
-                        // Header befüllen
+                        if (saved.currentQuestion) queue.unshift(saved.currentQuestion);
                         document.getElementById('display-student-name').textContent = studentName;
-                        document.getElementById('display-student-class').textContent = `${studentClass} • Stufe ${selectedLevel}`;
+                        document.getElementById('display-student-class').textContent = `Stufe ${selectedLevel}`;
                         document.getElementById('avatar-initial').textContent = studentName.charAt(0).toUpperCase();
                         updateStatsUI();
                         showView('view-quiz');
                         loadNextQuestion();
                         return;
                     }
-                } catch (e) {
-                    console.warn("Gespeicherter Fortschritt konnte nicht geladen werden:", e);
-                }
+                } catch (e) {}
             }
 
-            // Kein alter Stand vorhanden -> immer in Stufe 1 starten
             selectedLevel = 1;
             queue = generateLevel1Questions();
             totalInitialQuestions = queue.length;
@@ -1315,23 +873,50 @@
             levelStartTime = Date.now();
             totalErrorsInLevel = 0;
             document.getElementById('display-student-name').textContent = studentName;
-            document.getElementById('display-student-class').textContent = `${studentClass} • Stufe ${selectedLevel}`;
+            document.getElementById('display-student-class').textContent = `Stufe ${selectedLevel}`;
             document.getElementById('avatar-initial').textContent = studentName.charAt(0).toUpperCase();
-
             updateStatsUI();
             showView('view-quiz');
             loadNextQuestion();
         }
 
-        // --- AUFGABENLOGIK ---
+        function insertSymbol(symbol) {
+            const input = document.getElementById('input-answer');
+            if (!input || input.disabled) return;
+            const start = input.selectionStart ?? input.value.length;
+            const end = input.selectionEnd ?? input.value.length;
+            input.value = input.value.slice(0, start) + symbol + input.value.slice(end);
+            const newPos = start + symbol.length;
+            input.focus();
+            input.setSelectionRange(newPos, newPos);
+        }
+
+        function toggleFractionBuilder() {
+            const box = document.getElementById('fraction-builder');
+            if (!box) return;
+            box.classList.toggle('hidden');
+            if (!box.classList.contains('hidden')) {
+                document.getElementById('frac-num').value = '';
+                document.getElementById('frac-den').value = '';
+                document.getElementById('frac-num').focus();
+            }
+        }
+
+        function insertFraction() {
+            const num = document.getElementById('frac-num').value.trim();
+            const den = document.getElementById('frac-den').value.trim();
+            if (!num || !den) return;
+            insertSymbol(`${num}/${den}`);
+            document.getElementById('fraction-builder').classList.add('hidden');
+        }
+
         function normalize(str) {
-            return str.toLowerCase().replace(/\s+/g, '').replace(/·/g, '*').replace(/²/g, '^2');
+            return str.toLowerCase().replace(/\s+/g, '').replace(/·/g, '*').replace(/²/g, '^2').replace(/³/g, '^3').replace(/⁴/g, '^4');
         }
 
         function loadNextQuestion() {
             if (queue.length === 0) {
                 if (retryQueue.length > 0) {
-                    // Starte Wiederholungsrunde
                     queue = [...retryQueue];
                     retryQueue = [];
                     isRetryRound = true;
@@ -1343,7 +928,6 @@
 
             currentQuestion = queue.shift();
             attempts = 0;
-
             document.getElementById('q-topic').textContent = currentQuestion.topic;
             document.getElementById('q-text').textContent = currentQuestion.text;
             document.getElementById('q-expression').innerHTML = currentQuestion.expr;
@@ -1352,24 +936,18 @@
             const remaining = queue.length + retryQueue.length + 1;
             document.getElementById('q-counter').textContent = isRetryRound ? `Wiederholung (${remaining} offen)` : `Noch ${remaining} Aufgaben`;
 
-            const inputArea = document.getElementById('input-area');
-            const mcArea = document.getElementById('mc-area');
-            const blocksArea = document.getElementById('blocks-area');
-            const matchArea = document.getElementById('match-area');
-            inputArea.classList.add('hidden');
-            mcArea.classList.add('hidden');
-            blocksArea.classList.add('hidden');
-            matchArea.classList.add('hidden');
+            ['input-area', 'mc-area', 'blocks-area', 'match-area'].forEach(id => document.getElementById(id).classList.add('hidden'));
 
             const qType = currentQuestion.type || "text";
             if (qType === "text") {
-                inputArea.classList.remove('hidden');
+                document.getElementById('input-area').classList.remove('hidden');
                 const input = document.getElementById('input-answer');
                 input.value = "";
                 input.disabled = false;
                 input.focus();
                 document.getElementById('btn-check').classList.remove('hidden');
             } else if (qType === "mc") {
+                const mcArea = document.getElementById('mc-area');
                 mcArea.classList.remove('hidden');
                 mcArea.innerHTML = currentQuestion.options.map(opt => `
                     <button type="button" onclick="checkMCAnswer('${opt.replace(/'/g, "\\'")}', this)"
@@ -1378,12 +956,12 @@
                     </button>
                 `).join('');
             } else if (qType === "blocks") {
-                blocksArea.classList.remove('hidden');
+                document.getElementById('blocks-area').classList.remove('hidden');
                 selectedBlocks = [];
                 renderBlocks();
                 document.getElementById('btn-check-blocks').classList.remove('hidden');
             } else if (qType === "match") {
-                matchArea.classList.remove('hidden');
+                document.getElementById('match-area').classList.remove('hidden');
                 matchSelectedLeft = null;
                 matchedPairsCount = 0;
                 renderMatchGame();
@@ -1393,18 +971,14 @@
             document.getElementById('feedback-box').classList.add('hidden');
             document.getElementById('help-box').classList.add('hidden');
             hintUsedForCurrent = false;
-            const hintBox = document.getElementById('hint-joker-box');
-            const hintBtn = document.getElementById('btn-hint-joker');
-            if (hintBox) hintBox.classList.add('hidden');
-            if (hintBtn) hintBtn.classList.remove('hidden');
+            document.getElementById('hint-joker-box').classList.add('hidden');
+            document.getElementById('btn-hint-joker').classList.remove('hidden');
             saveProgress();
         }
 
-        // --- MULTIPLE-CHOICE LOGIK ---
         function checkMCAnswer(selectedOption, btnEl) {
-            if (document.getElementById('btn-next').classList.contains('hidden') === false) return;
-            const isCorrect = normalize(selectedOption) === normalize(currentQuestion.answer[0]);
-            if (isCorrect) {
+            if (!document.getElementById('btn-next').classList.contains('hidden')) return;
+            if (normalize(selectedOption) === normalize(currentQuestion.answer[0])) {
                 btnEl.classList.add('bg-emerald-500', 'text-white', 'border-emerald-600');
                 handleCorrectAnswer();
             } else {
@@ -1413,50 +987,31 @@
             }
         }
 
-        // --- TERM-BAUKASTEN LOGIK ---
         function renderBlocks() {
             const dropzone = document.getElementById('blocks-dropzone');
             const pool = document.getElementById('blocks-pool');
-            if (selectedBlocks.length === 0) {
-                dropzone.innerHTML = `<span class="text-sm text-slate-400">Klicke die Blöcke unten in der richtigen Reihenfolge an.</span>`;
-            } else {
-                dropzone.innerHTML = selectedBlocks.map((b, idx) => `
-                    <button type="button" onclick="removeBlock(${idx})"
-                            class="px-4 py-2 bg-indigo-600 text-white font-bold math-font rounded-xl shadow hover:bg-indigo-700 transition">
-                        ${b}
-                    </button>
-                `).join('');
-            }
-            pool.innerHTML = currentQuestion.blocks.map(b => `
-                <button type="button" onclick="addBlock('${b.replace(/'/g, "\\'")}')"
-                        class="px-4 py-2 bg-slate-100 hover:bg-indigo-100 text-slate-800 font-bold math-font rounded-xl border border-slate-200 transition active:scale-95">
-                    ${b}
-                </button>
-            `).join('');
+            dropzone.innerHTML = selectedBlocks.length === 0
+                ? `<span class="text-sm text-slate-400">Klicke die Blöcke unten in der richtigen Reihenfolge an.</span>`
+                : selectedBlocks.map((b, idx) => `<button type="button" onclick="removeBlock(${idx})" class="px-4 py-2 bg-indigo-600 text-white font-bold math-font rounded-xl shadow hover:bg-indigo-700 transition">${b}</button>`).join('');
+            pool.innerHTML = currentQuestion.blocks.map(b => `<button type="button" onclick="addBlock('${b.replace(/'/g, "\\'")}')" class="px-4 py-2 bg-slate-100 hover:bg-indigo-100 text-slate-800 font-bold math-font rounded-xl border border-slate-200 transition active:scale-95">${b}</button>`).join('');
         }
 
         function addBlock(b) {
-            if (document.getElementById('btn-next').classList.contains('hidden') === false) return;
+            if (!document.getElementById('btn-next').classList.contains('hidden')) return;
             selectedBlocks.push(b);
             renderBlocks();
         }
-
         function removeBlock(idx) {
-            if (document.getElementById('btn-next').classList.contains('hidden') === false) return;
+            if (!document.getElementById('btn-next').classList.contains('hidden')) return;
             selectedBlocks.splice(idx, 1);
             renderBlocks();
         }
-
-        function resetBlocks() {
-            selectedBlocks = [];
-            renderBlocks();
-        }
+        function resetBlocks() { selectedBlocks = []; renderBlocks(); }
 
         function checkBlocksAnswer() {
             const combined = normalize(selectedBlocks.join(''));
             if (!combined) return;
-            const isCorrect = currentQuestion.answer.some(ans => normalize(ans) === combined);
-            if (isCorrect) {
+            if (currentQuestion.answer.some(ans => normalize(ans) === combined)) {
                 document.getElementById('btn-check-blocks').classList.add('hidden');
                 handleCorrectAnswer();
             } else {
@@ -1464,36 +1019,22 @@
             }
         }
 
-        // --- ZUORDNUNGS-LOGIK ---
         function renderMatchGame() {
             const leftEl = document.getElementById('match-left');
             const rightEl = document.getElementById('match-right');
             const leftItems = currentQuestion.pairs.map((p, i) => ({ text: p.left, idx: i }));
             const rightItems = currentQuestion.pairs.map((p, i) => ({ text: p.right, idx: i }));
-            // Rechte Seite mischen
             for (let i = rightItems.length - 1; i > 0; i--) {
                 const j = Math.floor(Math.random() * (i + 1));
                 [rightItems[i], rightItems[j]] = [rightItems[j], rightItems[i]];
             }
-            leftEl.innerHTML = leftItems.map(item => `
-                <button type="button" data-match-left="${item.idx}" onclick="selectMatchLeft(${item.idx}, this)"
-                        class="w-full text-left px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-indigo-50 text-sm font-medium transition">
-                    ${item.text}
-                </button>
-            `).join('');
-            rightEl.innerHTML = rightItems.map(item => `
-                <button type="button" data-match-right="${item.idx}" onclick="selectMatchRight(${item.idx}, this)"
-                        class="w-full text-center px-4 py-3 rounded-xl border border-slate-200 bg-white hover:bg-indigo-50 text-sm font-bold math-font transition">
-                    ${item.text}
-                </button>
-            `).join('');
+            leftEl.innerHTML = leftItems.map(item => `<button type="button" data-match-left="${item.idx}" onclick="selectMatchLeft(${item.idx}, this)" class="w-full text-left px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-indigo-50 text-sm font-medium transition">${item.text}</button>`).join('');
+            rightEl.innerHTML = rightItems.map(item => `<button type="button" data-match-right="${item.idx}" onclick="selectMatchRight(${item.idx}, this)" class="w-full text-center px-4 py-3 rounded-xl border border-slate-200 bg-white hover:bg-indigo-50 text-sm font-bold math-font transition">${item.text}</button>`).join('');
         }
 
         function selectMatchLeft(idx, btnEl) {
             if (btnEl.disabled) return;
-            document.querySelectorAll('[data-match-left]').forEach(el => {
-                if (!el.disabled) el.classList.remove('ring-2', 'ring-indigo-500', 'bg-indigo-50');
-            });
+            document.querySelectorAll('[data-match-left]').forEach(el => { if (!el.disabled) el.classList.remove('ring-2', 'ring-indigo-500', 'bg-indigo-50'); });
             matchSelectedLeft = idx;
             btnEl.classList.add('ring-2', 'ring-indigo-500', 'bg-indigo-50');
         }
@@ -1503,18 +1044,15 @@
             const leftBtn = document.querySelector(`[data-match-left="${matchSelectedLeft}"]`);
             if (matchSelectedLeft === idx) {
                 btnEl.disabled = true;
-                btnEl.classList.remove('bg-white', 'hover:bg-indigo-50');
                 btnEl.classList.add('bg-emerald-100', 'text-emerald-800', 'border-emerald-300', 'opacity-75');
                 if (leftBtn) {
                     leftBtn.disabled = true;
-                    leftBtn.classList.remove('ring-2', 'ring-indigo-500', 'bg-indigo-50', 'bg-slate-50');
+                    leftBtn.classList.remove('ring-2', 'ring-indigo-500', 'bg-indigo-50');
                     leftBtn.classList.add('bg-emerald-100', 'text-emerald-800', 'border-emerald-300', 'opacity-75');
                 }
                 matchSelectedLeft = null;
                 matchedPairsCount++;
-                if (matchedPairsCount === currentQuestion.pairs.length) {
-                    handleCorrectAnswer();
-                }
+                if (matchedPairsCount === currentQuestion.pairs.length) handleCorrectAnswer();
             } else {
                 btnEl.classList.add('bg-rose-100', 'border-rose-300');
                 setTimeout(() => btnEl.classList.remove('bg-rose-100', 'border-rose-300'), 400);
@@ -1529,20 +1067,15 @@
             if (!input || input.disabled) return;
             const userRaw = input.value.trim();
             if (!userRaw) return;
-            const userNorm = normalize(userRaw);
-            const isCorrect = currentQuestion.answer.some(ans => normalize(ans) === userNorm);
-            if (isCorrect) {
+            if (currentQuestion.answer.some(ans => normalize(ans) === normalize(userRaw))) {
                 input.disabled = true;
                 handleCorrectAnswer();
             } else {
                 handleWrongAnswer();
-                if (attempts >= 3) {
-                    input.disabled = true;
-                }
+                if (attempts >= 3) input.disabled = true;
             }
         }
 
-        // Gemeinsame Auswertungsfunktionen
         function handleCorrectAnswer() {
             playTone('ok');
             streak++;
@@ -1550,12 +1083,10 @@
             xp += earnedXP;
             if (attempts === 0 && !isRetryRound) firstTryCorrect++;
             solvedCount++;
-
             const fb = document.getElementById('feedback-box');
             fb.className = "mt-5 p-4 rounded-2xl border text-sm font-bold bg-emerald-50 border-emerald-200 text-emerald-800 fade-in";
             fb.innerHTML = `✅ Super! Richtig gelöst! <span class="ml-1 text-emerald-600">+${earnedXP} XP</span>`;
             fb.classList.remove('hidden');
-
             document.getElementById('btn-check').classList.add('hidden');
             document.getElementById('btn-next').classList.remove('hidden');
             updateStatsUI();
@@ -1569,7 +1100,6 @@
             streak = 0;
             updateStatsUI();
             const fb = document.getElementById('feedback-box');
-
             if (attempts < 3) {
                 fb.className = "mt-5 p-4 rounded-2xl border text-sm font-bold bg-rose-50 border-rose-200 text-rose-700 fade-in";
                 fb.textContent = `❌ Leider noch nicht richtig. Versuch ${attempts} von 3.`;
@@ -1578,16 +1108,10 @@
                 fb.className = "mt-5 p-4 rounded-2xl border text-sm font-bold bg-rose-50 border-rose-200 text-rose-700 fade-in";
                 fb.textContent = "❌ 3. Fehlversuch – schau dir die Schritt-für-Schritt Hilfe an. Die Aufgabe kommt am Ende nochmal!";
                 fb.classList.remove('hidden');
-
-                const stepsEl = document.getElementById('help-steps');
-                stepsEl.innerHTML = currentQuestion.steps.map(s => `<li>${s}</li>`).join('');
+                document.getElementById('help-steps').innerHTML = currentQuestion.steps.map(s => `<li>${s}</li>`).join('');
                 document.getElementById('help-solution').textContent = currentQuestion.answer[0];
                 document.getElementById('help-box').classList.remove('hidden');
-
-                if (!retryQueue.includes(currentQuestion)) {
-                    retryQueue.push(currentQuestion);
-                }
-
+                if (!retryQueue.includes(currentQuestion)) retryQueue.push(currentQuestion);
                 document.getElementById('btn-check').classList.add('hidden');
                 document.getElementById('btn-check-blocks').classList.add('hidden');
                 document.getElementById('btn-next').classList.remove('hidden');
@@ -1595,43 +1119,28 @@
             }
         }
 
-        function nextQuestion() {
-            loadNextQuestion();
-        }
+        function nextQuestion() { loadNextQuestion(); }
 
         function updateStatsUI() {
             document.getElementById('display-xp').textContent = `${xp} XP`;
             document.getElementById('display-streak').textContent = streak;
-            const lvl = Math.floor(xp / 60) + 1;
-            document.getElementById('display-level').textContent = `Level ${lvl}`;
+            document.getElementById('display-level').textContent = `Level ${Math.floor(xp / 60) + 1}`;
             const progress = totalInitialQuestions > 0 ? Math.min(100, Math.round((solvedCount / totalInitialQuestions) * 100)) : 0;
             document.getElementById('progress-bar').style.width = `${progress}%`;
         }
 
-        // Feedback beim Klick auf die Flamme (Streak)
         let streakToastTimeout = null;
         function showStreakFeedback() {
             const toast = document.getElementById('streak-toast');
             if (!toast) return;
-
-            let msg = "";
-            if (streak === 0) {
-                msg = "🔥 Starte deine Serie! Löse die nächste Aufgabe richtig, um die Flamme zu entzünden.";
-            } else if (streak === 1) {
-                msg = "🔥 1 Aufgabe in Folge richtig! Weiter so, die Flamme brennt!";
-            } else if (streak < 5) {
-                msg = `🔥 Stark! Schon ${streak} Aufgaben hintereinander richtig gelöst!`;
-            } else {
-                msg = `🔥 Unglaublich! ${streak}er-Serie – du bist gerade nicht aufzuhalten!`;
-            }
-
-            toast.textContent = msg;
+            toast.textContent = streak === 0
+                ? "🔥 Starte deine Serie! Löse die nächste Aufgabe richtig."
+                : streak < 5
+                    ? `🔥 Stark! Schon ${streak} Aufgaben hintereinander richtig!`
+                    : `🔥 Unglaublich! ${streak}er-Serie – nicht aufzuhalten!`;
             toast.classList.remove('hidden');
-
             clearTimeout(streakToastTimeout);
-            streakToastTimeout = setTimeout(() => {
-                toast.classList.add('hidden');
-            }, 3500);
+            streakToastTimeout = setTimeout(() => toast.classList.add('hidden'), 3500);
         }
 
         async function finishTraining() {
@@ -1640,136 +1149,64 @@
             const elapsedSec = Math.max(1, Math.round((Date.now() - levelStartTime) / 1000));
             const avgSecPerQ = totalInitialQuestions > 0 ? Math.round(elapsedSec / totalInitialQuestions) : elapsedSec;
 
-            // Ergebnis speichern (inkl. Zeit & Fehler für den Vergleich)
-            await saveResult({
-                student_class: studentClass,
-                student_name: studentName,
-                level: `Stufe ${selectedLevel}`,
-                first_try: `${percent}%`,
-                xp: xp
-            }, elapsedSec, totalErrorsInLevel);
+            await saveResult({ student_class: studentClass, student_name: studentName, level: `Stufe ${selectedLevel}`, first_try: `${percent}%`, xp }, elapsedSec, totalErrorsInLevel);
 
-            // Vergleichsdaten aus bisher gespeicherten Ergebnissen berechnen
             const localHistory = JSON.parse(localStorage.getItem('mathe_terme_results') || '[]');
             const sameLevelHistory = localHistory.filter(r => r.level === `Stufe ${selectedLevel}`);
             const pastPeers = sameLevelHistory.length > 1 ? sameLevelHistory.slice(1) : [];
 
             let speedMsg = `Ø ${avgSecPerQ} Sek. pro Aufgabe (${elapsedSec}s gesamt)`;
             if (pastPeers.some(p => typeof p.durationSec === 'number')) {
-                const avgPeerSec = Math.round(pastPeers.filter(p => typeof p.durationSec === 'number').reduce((a, b) => a + b.durationSec, 0) / pastPeers.filter(p => typeof p.durationSec === 'number').length);
-                if (elapsedSec < avgPeerSec) {
-                    speedMsg += ` • 🚀 Schneller als der Schnitt (${avgPeerSec}s)!`;
-                } else {
-                    speedMsg += ` • Schnitt der anderen: ${avgPeerSec}s`;
-                }
-            } else {
-                speedMsg += " • Du setzt die erste Bestzeit!";
+                const valid = pastPeers.filter(p => typeof p.durationSec === 'number');
+                const avgPeerSec = Math.round(valid.reduce((a, b) => a + b.durationSec, 0) / valid.length);
+                speedMsg += elapsedSec < avgPeerSec ? ` • 🚀 Schneller als der Schnitt (${avgPeerSec}s)!` : ` • Schnitt: ${avgPeerSec}s`;
             }
 
             let accMsg = `${percent}% sofort richtig (${totalErrorsInLevel} Fehler)`;
             if (pastPeers.length > 0) {
                 const avgPeerAcc = Math.round(pastPeers.reduce((a, b) => a + (parseInt(b.firstTry) || 0), 0) / pastPeers.length);
-                if (percent > avgPeerAcc) {
-                    accMsg += ` • 🏆 Besser als der Schnitt (${avgPeerAcc}%)!`;
-                } else {
-                    accMsg += ` • Schnitt der anderen: ${avgPeerAcc}%`;
-                }
-            } else {
-                accMsg += " • Starke Basis für die Klasse!";
+                accMsg += percent > avgPeerAcc ? ` • 🏆 Besser als der Schnitt (${avgPeerAcc}%)!` : ` • Schnitt: ${avgPeerAcc}%`;
             }
 
-            // 1. Eigener Rekord (Vergleich mit der eigenen vorherigen Stufe)
             const personalEl = document.getElementById('levelup-personal');
             const personalNotes = [];
-            if (lastLevelErrors !== null && totalErrorsInLevel < lastLevelErrors) {
-                personalNotes.push(`📈 Weniger Fehler als in der vorigen Stufe (${totalErrorsInLevel} statt ${lastLevelErrors})!`);
-            }
-            if (lastLevelTime !== null && elapsedSec < lastLevelTime) {
-                personalNotes.push(`⏱️ Schneller als in der vorigen Stufe (${elapsedSec}s statt ${lastLevelTime}s)!`);
-            }
-            if (personalEl) {
-                if (personalNotes.length > 0) {
-                    personalEl.textContent = personalNotes.join(" • ");
-                    personalEl.classList.remove('hidden');
-                } else {
-                    personalEl.classList.add('hidden');
-                }
+            if (lastLevelErrors !== null && totalErrorsInLevel < lastLevelErrors) personalNotes.push(`📈 Weniger Fehler als vorher (${totalErrorsInLevel} statt ${lastLevelErrors})!`);
+            if (lastLevelTime !== null && elapsedSec < lastLevelTime) personalNotes.push(`⏱️ Schneller als vorher (${elapsedSec}s statt ${lastLevelTime}s)!`);
+            if (personalNotes.length > 0) {
+                personalEl.textContent = personalNotes.join(" • ");
+                personalEl.classList.remove('hidden');
+            } else {
+                personalEl.classList.add('hidden');
             }
 
-            // 2. Kleine Abzeichen (Badges) vergeben
-            const badgesEl = document.getElementById('levelup-badges');
             const badges = [];
             if (percent === 100) badges.push("🏆 Fehlerfrei-Held");
             if (lastLevelTime !== null && elapsedSec < lastLevelTime) badges.push("⚡ Blitzrechner");
             if (retryQueue.length > 0 || isRetryRound) badges.push("💪 Dranbleiber");
             if (streak >= 4) badges.push("🔥 Heißer Lauf");
-            if (badgesEl) {
-                badgesEl.innerHTML = badges
-                    .map(b => `<span class="px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-extrabold border border-amber-200">${b}</span>`)
-                    .join('');
-            }
+            document.getElementById('levelup-badges').innerHTML = badges.map(b => `<span class="px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-extrabold border border-amber-200">${b}</span>`).join('');
 
-            // 3. Gemeinsames Schulort-Ziel (2.000 XP) direkt aus der Supabase-Datenbank berechnen
             const CLASS_GOAL_XP = 2000;
-            let classTotalXP = 0;
-            if (supabaseClient) {
-                const { data, error } = await supabaseClient
-                    .from('results')
-                    .select('xp')
-                    .ilike('student_class', studentClass);
-                if (!error && data && data.length > 0) {
-                    classTotalXP = data.reduce((sum, r) => sum + (parseInt(r.xp) || 0), 0);
-                } else {
-                    if (error) console.error("Supabase Schulort-Ziel Fehler:", error);
-                    classTotalXP = localHistory
-                        .filter(r => (r.studentClass || '').toLowerCase() === studentClass.toLowerCase())
-                        .reduce((sum, r) => sum + (parseInt(r.xp) || 0), 0);
-                }
-            } else {
-                classTotalXP = localHistory
-                    .filter(r => (r.studentClass || '').toLowerCase() === studentClass.toLowerCase())
-                    .reduce((sum, r) => sum + (parseInt(r.xp) || 0), 0);
-            }
+            const classTotalXP = localHistory.reduce((sum, r) => sum + (parseInt(r.xp) || 0), 0);
             const goalPercent = Math.min(100, Math.round((classTotalXP / CLASS_GOAL_XP) * 100));
-            document.getElementById('class-goal-text').textContent = `${studentClass}: ${classTotalXP} / ${CLASS_GOAL_XP} XP (${goalPercent}%)`;
+            document.getElementById('class-goal-text').textContent = `${classTotalXP} / ${CLASS_GOAL_XP} XP (${goalPercent}%)`;
             document.getElementById('class-goal-bar').style.width = `${goalPercent}%`;
 
-            // Eigene Werte für die nächste Stufe merken
             lastLevelErrors = totalErrorsInLevel;
             lastLevelTime = elapsedSec;
 
-            let motivationMsg = "";
-            if (percent >= 90) {
-                motivationMsg = `🌟 Überragend, ${studentName}! Du beherrschst diese Stufe fast fehlerfrei!`;
-            } else if (percent >= 70) {
-                motivationMsg = `💪 Stark durchgezogen, ${studentName}! Mit jedem Level wirst du noch sicherer.`;
-            } else {
-                motivationMsg = `👏 Super Ausdauer, ${studentName}! Du hast dich bis zum Ende durchgebissen – genau so lernt man Mathe!`;
-            }
+            if (typeof confetti === 'function') confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 } });
 
-            // Konfetti-Effekt auslösen
-            if (typeof confetti === 'function') {
-                confetti({
-                    particleCount: 120,
-                    spread: 80,
-                    origin: { y: 0.6 }
-                });
-            }
-
-            // Wenn noch nicht Stufe 5 erreicht ist -> Glückwunsch & manuell per Button weiter ins nächste Level!
             if (selectedLevel < 5) {
                 const finishedLevel = selectedLevel;
                 selectedLevel++;
                 document.getElementById('levelup-title').textContent = `Glückwunsch! Stufe ${finishedLevel} geschafft!`;
                 document.getElementById('levelup-text').textContent = `Schau dir dein Feedback in Ruhe an und starte dann Stufe ${selectedLevel}.`;
-                document.getElementById('levelup-motivation').textContent = motivationMsg;
+                document.getElementById('levelup-motivation').textContent = percent >= 90 ? `🌟 Überragend, ${studentName}!` : percent >= 70 ? `💪 Stark durchgezogen, ${studentName}!` : `👏 Super Ausdauer, ${studentName}!`;
                 document.getElementById('cmp-speed').textContent = speedMsg;
                 document.getElementById('cmp-accuracy').textContent = accMsg;
-                const nextLevelBtn = document.getElementById('btn-next-level');
-                if (nextLevelBtn) nextLevelBtn.textContent = `Weiter zu Stufe ${selectedLevel} →`;
+                document.getElementById('btn-next-level').textContent = `Weiter zu Stufe ${selectedLevel} →`;
                 showView('view-levelup');
-
-                // Nächste Stufe vorbereiten und speichern
                 queue = allQuestions.filter(q => q.level === selectedLevel);
                 totalInitialQuestions = queue.length;
                 retryQueue = [];
@@ -1783,104 +1220,62 @@
                 return;
             }
 
-            // Nach Stufe 5: finale Ergebnis-Ansicht
             document.getElementById('res-xp').textContent = xp;
             document.getElementById('res-first-try').textContent = `${percent}%`;
             document.getElementById('res-level').textContent = `Lvl ${finalLvl}`;
-
             clearProgress();
             showView('view-result');
         }
 
         function proceedToNextLevel() {
             levelStartTime = Date.now();
-            document.getElementById('display-student-class').textContent = `${studentClass} • Stufe ${selectedLevel}`;
+            document.getElementById('display-student-class').textContent = `Stufe ${selectedLevel}`;
             updateStatsUI();
             showView('view-quiz');
             loadNextQuestion();
         }
 
         async function saveResult(entry, durationSec = null, errors = 0) {
-            // 1. In Supabase speichern (wenn konfiguriert)
             if (supabaseClient) {
-                const { error } = await supabaseClient.from('results').insert([entry]);
-                if (error) console.error("Supabase Speicherfehler:", error);
+                await supabaseClient.from('results').insert([entry]);
             }
-            // 2. Zusätzlich lokal als Backup speichern (inkl. Zeit & Fehler für Vergleiche)
-            const localEntry = {
-                date: new Date().toLocaleDateString('de-AT') + ' ' + new Date().toLocaleTimeString('de-AT', {hour: '2-digit', minute:'2-digit'}),
-                studentClass: entry.student_class,
-                studentName: entry.student_name,
-                level: entry.level,
-                firstTry: entry.first_try,
-                xp: entry.xp,
-                durationSec: durationSec,
-                errors: errors
-            };
             const data = JSON.parse(localStorage.getItem('mathe_terme_results') || '[]');
-            data.unshift(localEntry);
+            data.unshift({
+                date: new Date().toLocaleDateString('de-AT') + ' ' + new Date().toLocaleTimeString('de-AT', {hour: '2-digit', minute:'2-digit'}),
+                studentClass: entry.student_class, studentName: entry.student_name,
+                level: entry.level, firstTry: entry.first_try, xp: entry.xp, durationSec, errors
+            });
             localStorage.setItem('mathe_terme_results', JSON.stringify(data));
         }
 
         async function renderTeacherTable() {
             const tbody = document.getElementById('teacher-table-body');
             tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-slate-400">Lade Ergebnisse...</td></tr>`;
-
             let rows = [];
-            let supabaseError = null;
             if (supabaseClient) {
-                const { data, error } = await supabaseClient
-                    .from('results')
-                    .select('*')
-                    .order('created_at', { ascending: false });
-
+                const { data, error } = await supabaseClient.from('results').select('*').order('created_at', { ascending: false });
                 if (!error && data && data.length > 0) {
                     rows = data.map(row => ({
-                        id: row.id,
-                        rawDate: row.created_at,
                         date: new Date(row.created_at).toLocaleDateString('de-AT') + ' ' + new Date(row.created_at).toLocaleTimeString('de-AT', {hour: '2-digit', minute:'2-digit'}),
-                        studentClass: row.student_class,
-                        studentName: row.student_name,
-                        level: row.level,
-                        firstTry: row.first_try,
-                        xp: row.xp
+                        studentName: row.student_name, level: row.level, firstTry: row.first_try, xp: row.xp
                     }));
                 } else {
-                    supabaseError = error;
-                    if (error) console.error("Supabase Ladefehler:", error);
                     rows = JSON.parse(localStorage.getItem('mathe_terme_results') || '[]');
                 }
             } else {
                 rows = JSON.parse(localStorage.getItem('mathe_terme_results') || '[]');
             }
-
             teacherAllRows = rows;
-
-            if (rows.length === 0) {
-                const hint = supabaseError 
-                    ? `<br><span class="text-xs text-rose-500">Supabase-Hinweis: ${supabaseError.message}</span>` 
-                    : '';
-                tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-slate-400">Noch keine Ergebnisse gespeichert.${hint}</td></tr>`;
-                document.getElementById('kpi-count').textContent = "0";
-                document.getElementById('kpi-avg').textContent = "0%";
-                document.getElementById('kpi-xp').textContent = "0";
-                document.getElementById('kpi-low').textContent = "0";
-                return;
-            }
             applyTeacherFilters();
         }
 
         function applyTeacherFilters() {
             const search = (document.getElementById('teacher-search')?.value || '').trim().toLowerCase();
             const lvlFilter = document.getElementById('teacher-filter-level')?.value || '';
-
-            teacherFilteredRows = teacherAllRows.filter(row => {
-                const matchName = !search || (row.studentName || '').toLowerCase().includes(search);
-                const matchLvl = !lvlFilter || row.level === lvlFilter;
-                return matchName && matchLvl;
-            });
-
-            // KPIs aktualisieren
+            teacherFilteredRows = teacherAllRows.filter(row =>
+                (!search || (row.studentName || '').toLowerCase().includes(search)) &&
+                (!lvlFilter || row.level === lvlFilter)
+            );
             const count = teacherFilteredRows.length;
             const totalXP = teacherFilteredRows.reduce((s, r) => s + (parseInt(r.xp) || 0), 0);
             const avgAcc = count > 0 ? Math.round(teacherFilteredRows.reduce((s, r) => s + (parseInt(r.firstTry) || 0), 0) / count) : 0;
@@ -1889,58 +1284,41 @@
             document.getElementById('kpi-avg').textContent = `${avgAcc}%`;
             document.getElementById('kpi-xp').textContent = totalXP;
             document.getElementById('kpi-low').textContent = lowCount;
-
             const tbody = document.getElementById('teacher-table-body');
             if (count === 0) {
-                tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-slate-400">Keine Ergebnisse für diesen Filter.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-slate-400">Keine Ergebnisse vorhanden.</td></tr>`;
                 return;
             }
-
             tbody.innerHTML = teacherFilteredRows.map(row => {
                 const pct = parseInt(row.firstTry) || 0;
-                const badgeClass = pct >= 80
-                    ? "bg-emerald-100 text-emerald-800"
-                    : pct >= 50
-                        ? "bg-amber-100 text-amber-800"
-                        : "bg-rose-100 text-rose-800";
-                return `
-                    <tr class="hover:bg-slate-50">
-                        <td class="p-3 text-slate-500">${row.date}</td>
-                        <td class="p-3 font-bold">${row.studentName}</td>
-                        <td class="p-3"><span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold">${row.level}</span></td>
-                        <td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${badgeClass}">${row.firstTry}</span></td>
-                        <td class="p-3 font-bold text-amber-600">${row.xp} XP</td>
-                    </tr>
-                `;
+                const badgeClass = pct >= 80 ? "bg-emerald-100 text-emerald-800" : pct >= 50 ? "bg-amber-100 text-amber-800" : "bg-rose-100 text-rose-800";
+                return `<tr class="hover:bg-slate-50">
+                    <td class="p-3 text-slate-500">${row.date}</td>
+                    <td class="p-3 font-bold">${row.studentName}</td>
+                    <td class="p-3"><span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold">${row.level}</span></td>
+                    <td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${badgeClass}">${row.firstTry}</span></td>
+                    <td class="p-3 font-bold text-amber-600">${row.xp} XP</td>
+                </tr>`;
             }).join('');
         }
 
         function exportTeacherCSV() {
             const rows = teacherFilteredRows.length > 0 ? teacherFilteredRows : teacherAllRows;
             if (rows.length === 0) return;
-            const header = "Datum;Vorname;Stufe;Richtig (1. Versuch);XP\n";
-            const body = rows.map(r => `"${r.date}";"${r.studentName}";"${r.level}";"${r.firstTry}";"${r.xp}"`).join('\n');
-            const blob = new Blob(["\uFEFF" + header + body], { type: "text/csv;charset=utf-8;" });
-            const url = URL.createObjectURL(blob);
+            const csv = "\uFEFFDatum;Vorname;Stufe;Richtig (1. Versuch);XP\n" + rows.map(r => `"${r.date}";"${r.studentName}";"${r.level}";"${r.firstTry}";"${r.xp}"`).join('\n');
             const a = document.createElement('a');
-            a.href = url;
+            a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
             a.download = "mathe-ergebnisse.csv";
             a.click();
-            URL.revokeObjectURL(url);
         }
 
         async function clearOldTeacherData() {
-            const cutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
-            if (supabaseClient) {
-                await supabaseClient.from('results').delete().lt('created_at', cutoff);
-            }
+            if (supabaseClient) await supabaseClient.from('results').delete().lt('created_at', new Date(Date.now() - 30 * 86400000).toISOString());
             renderTeacherTable();
         }
 
         async function clearTeacherData() {
-            if (supabaseClient) {
-                await supabaseClient.from('results').delete().neq('id', 0);
-            }
+            if (supabaseClient) await supabaseClient.from('results').delete().neq('id', 0);
             localStorage.removeItem('mathe_terme_results');
             renderTeacherTable();
         }
