@@ -107,19 +107,6 @@
                     <label class="block text-sm font-semibold text-slate-700 mb-1">Dein Vorname</label>
                     <input type="text" id="input-firstname" placeholder="z. B. Lukas" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
                 </div>
-                <div>
-                    <label class="block text-sm font-semibold text-slate-700 mb-1">Dein Schulort (mit PLZ)</label>
-                    <input type="text" id="input-class" list="plz-list" placeholder="z. B. 8010 oder Graz" oninput="handleSchoolLocationInput(this)" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
-                    <datalist id="plz-list"></datalist>
-                    <p id="plz-hint" class="hidden text-xs text-emerald-600 font-medium mt-1"></p>
-                </div>
-                <div id="school-select-box" class="hidden">
-                    <label class="block text-sm font-semibold text-slate-700 mb-1">Deine Schule (MS / Gymnasium)</label>
-                    <select id="input-school" class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition text-sm">
-                        <option value="">Bitte Schule wählen...</option>
-                    </select>
-                    <p class="text-[11px] text-slate-400 mt-1">Auswahl basiert auf hinterlegten MS &amp; Gymnasien zur PLZ (ohne externe API).</p>
-                </div>
                 <div id="login-error" class="hidden text-sm text-rose-600 bg-rose-50 p-3 rounded-xl border border-rose-200"></div>
                 <button onclick="startTraining()" class="w-full py-3.5 mt-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-lg shadow-indigo-200 transition transform active:scale-95">
                     Training starten →
@@ -343,11 +330,8 @@
             </div>
 
             <!-- Filter & Suche -->
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-4">
                 <input type="text" id="teacher-search" oninput="applyTeacherFilters()" placeholder="Vorname suchen..." class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                <select id="teacher-filter-location" onchange="applyTeacherFilters()" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                    <option value="">Alle Schulorte</option>
-                </select>
                 <select id="teacher-filter-level" onchange="applyTeacherFilters()" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
                     <option value="">Alle Stufen</option>
                     <option value="Stufe 1">Stufe 1</option>
@@ -363,7 +347,6 @@
                     <thead class="bg-slate-100 text-slate-600 text-xs uppercase">
                         <tr>
                             <th class="p-3">Datum</th>
-                            <th class="p-3">Schulort</th>
                             <th class="p-3">Vorname</th>
                             <th class="p-3">Stufe</th>
                             <th class="p-3">Richtig (1. Versuch)</th>
@@ -1179,6 +1162,21 @@
             "9500": ["MS Villach", "BG/BRG St. Martin", "Perau-Gymnasium"]
         };
 
+        // Optional: Vollständige Schulliste aus eigener Datei schools-at.json laden (CORS-frei & datenschutzfreundlich)
+        // Format der schools-at.json: { "8010": ["MS ...", "BG/BRG ..."], "6240": ["MS Rattenberg", ...] }
+        (async function loadExternalSchoolsJson() {
+            try {
+                const res = await fetch('schools-at.json', { cache: 'no-cache' });
+                if (!res.ok) return;
+                const externalData = await res.json();
+                if (externalData && typeof externalData === 'object') {
+                    Object.assign(schoolsByPlz, externalData);
+                }
+            } catch (e) {
+                // Kein Fehler für den Nutzer – Fallback auf die integrierte schoolsByPlz-Liste
+            }
+        })();
+
         // Datalist für Autovervollständigung befüllen
         (function initPlzDatalist() {
             const list = document.getElementById('plz-list');
@@ -1259,21 +1257,17 @@
 
         function startTraining() {
             const fname = document.getElementById('input-firstname').value.trim();
-            const sclass = document.getElementById('input-class').value.trim();
             const err = document.getElementById('login-error');
 
-            if (!fname || !sclass) {
-                err.textContent = "Bitte gib deinen Vornamen und deinen Schulort ein.";
+            if (!fname) {
+                err.textContent = "Bitte gib deinen Vornamen ein.";
                 err.classList.remove('hidden');
                 return;
             }
             err.classList.add('hidden');
 
             studentName = fname;
-            const selectedSchool = document.getElementById('input-school')?.value || "";
-            studentClass = (selectedSchool && selectedSchool !== "__OTHER__")
-                ? `${sclass} – ${selectedSchool}`
-                : sclass;
+            studentClass = "Allgemein";
 
             // Prüfen, ob ein gespeicherter Fortschritt für diesen Schüler existiert
             const savedRaw = localStorage.getItem(getProgressKey());
@@ -1826,7 +1820,7 @@
 
         async function renderTeacherTable() {
             const tbody = document.getElementById('teacher-table-body');
-            tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-slate-400">Lade Ergebnisse...</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-slate-400">Lade Ergebnisse...</td></tr>`;
 
             let rows = [];
             let supabaseError = null;
@@ -1858,18 +1852,11 @@
 
             teacherAllRows = rows;
 
-            // Schulort-Dropdown dynamisch füllen
-            const locSelect = document.getElementById('teacher-filter-location');
-            if (locSelect) {
-                const locations = [...new Set(rows.map(r => r.studentClass).filter(Boolean))].sort();
-                locSelect.innerHTML = `<option value="">Alle Schulorte</option>` + locations.map(l => `<option value="${l}">${l}</option>`).join('');
-            }
-
             if (rows.length === 0) {
                 const hint = supabaseError 
                     ? `<br><span class="text-xs text-rose-500">Supabase-Hinweis: ${supabaseError.message}</span>` 
                     : '';
-                tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-slate-400">Noch keine Ergebnisse gespeichert.${hint}</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-slate-400">Noch keine Ergebnisse gespeichert.${hint}</td></tr>`;
                 document.getElementById('kpi-count').textContent = "0";
                 document.getElementById('kpi-avg').textContent = "0%";
                 document.getElementById('kpi-xp').textContent = "0";
@@ -1881,14 +1868,12 @@
 
         function applyTeacherFilters() {
             const search = (document.getElementById('teacher-search')?.value || '').trim().toLowerCase();
-            const locFilter = document.getElementById('teacher-filter-location')?.value || '';
             const lvlFilter = document.getElementById('teacher-filter-level')?.value || '';
 
             teacherFilteredRows = teacherAllRows.filter(row => {
                 const matchName = !search || (row.studentName || '').toLowerCase().includes(search);
-                const matchLoc = !locFilter || row.studentClass === locFilter;
                 const matchLvl = !lvlFilter || row.level === lvlFilter;
-                return matchName && matchLoc && matchLvl;
+                return matchName && matchLvl;
             });
 
             // KPIs aktualisieren
@@ -1903,7 +1888,7 @@
 
             const tbody = document.getElementById('teacher-table-body');
             if (count === 0) {
-                tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-slate-400">Keine Ergebnisse für diesen Filter.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-slate-400">Keine Ergebnisse für diesen Filter.</td></tr>`;
                 return;
             }
 
@@ -1917,8 +1902,7 @@
                 return `
                     <tr class="hover:bg-slate-50">
                         <td class="p-3 text-slate-500">${row.date}</td>
-                        <td class="p-3 font-bold">${row.studentClass}</td>
-                        <td class="p-3">${row.studentName}</td>
+                        <td class="p-3 font-bold">${row.studentName}</td>
                         <td class="p-3"><span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold">${row.level}</span></td>
                         <td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${badgeClass}">${row.firstTry}</span></td>
                         <td class="p-3 font-bold text-amber-600">${row.xp} XP</td>
@@ -1930,8 +1914,8 @@
         function exportTeacherCSV() {
             const rows = teacherFilteredRows.length > 0 ? teacherFilteredRows : teacherAllRows;
             if (rows.length === 0) return;
-            const header = "Datum;Schulort;Vorname;Stufe;Richtig (1. Versuch);XP\n";
-            const body = rows.map(r => `"${r.date}";"${r.studentClass}";"${r.studentName}";"${r.level}";"${r.firstTry}";"${r.xp}"`).join('\n');
+            const header = "Datum;Vorname;Stufe;Richtig (1. Versuch);XP\n";
+            const body = rows.map(r => `"${r.date}";"${r.studentName}";"${r.level}";"${r.firstTry}";"${r.xp}"`).join('\n');
             const blob = new Blob(["\uFEFF" + header + body], { type: "text/csv;charset=utf-8;" });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
