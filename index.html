@@ -8,6 +8,8 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Supabase JS Client -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- Konfetti-Effekt beim Level-Aufstieg -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
     <!-- Google Fonts: Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
@@ -105,23 +107,6 @@
                     <label class="block text-sm font-semibold text-slate-700 mb-1">Deine Klasse</label>
                     <input type="text" id="input-class" placeholder="z. B. 3a" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
                 </div>
-                <div>
-                    <label class="block text-sm font-semibold text-slate-700 mb-2">Wähle deine Schwierigkeitsstufe</label>
-                    <div class="grid grid-cols-3 gap-2 sm:gap-3">
-                        <button type="button" onclick="selectLevel(1)" id="lvl-btn-1" class="lvl-btn p-3 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 font-bold text-sm text-center transition">
-                            <div>Stufe 1</div>
-                            <div class="text-xs font-normal opacity-80">Einfach</div>
-                        </button>
-                        <button type="button" onclick="selectLevel(2)" id="lvl-btn-2" class="lvl-btn p-3 rounded-xl border-2 border-slate-200 hover:border-indigo-300 text-slate-600 font-bold text-sm text-center transition">
-                            <div>Stufe 2</div>
-                            <div class="text-xs font-normal opacity-80">Mittel</div>
-                        </button>
-                        <button type="button" onclick="selectLevel(3)" id="lvl-btn-3" class="lvl-btn p-3 rounded-xl border-2 border-slate-200 hover:border-indigo-300 text-slate-600 font-bold text-sm text-center transition">
-                            <div>Stufe 3</div>
-                            <div class="text-xs font-normal opacity-80">Profi</div>
-                        </button>
-                    </div>
-                </div>
                 <div id="login-error" class="hidden text-sm text-rose-600 bg-rose-50 p-3 rounded-xl border border-rose-200"></div>
                 <button onclick="startTraining()" class="w-full py-3.5 mt-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-lg shadow-indigo-200 transition transform active:scale-95">
                     Training starten →
@@ -200,7 +185,7 @@
         <div id="view-result" class="hidden p-8 text-center fade-in">
             <div class="text-6xl mb-4">🏆</div>
             <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-2">Großartig geschafft!</h2>
-            <p class="text-slate-600 mb-6" id="result-subtitle">Du hast alle Aufgaben dieser Stufe inklusive Wiederholungen abgeschlossen.</p>
+            <p class="text-slate-600 mb-6" id="result-subtitle">Du hast alle 3 Stufen inklusive Wiederholungen abgeschlossen.</p>
             
             <div class="grid grid-cols-3 gap-3 max-w-md mx-auto mb-8">
                 <div class="bg-indigo-50 p-4 rounded-2xl border border-indigo-100">
@@ -240,9 +225,9 @@
             </div>
 
             <div class="overflow-x-auto rounded-2xl border border-slate-200">
-                <table class="w-full text-left border-collapse text-sm">
-                    <thead>
-                        <tr class="bg-slate-100 text-slate-600 font-bold">
+                <table class="w-full text-left text-sm">
+                    <thead class="bg-slate-100 text-slate-600 font-bold">
+                        <tr>
                             <th class="p-3">Datum</th>
                             <th class="p-3">Klasse</th>
                             <th class="p-3">Vorname</th>
@@ -251,10 +236,20 @@
                             <th class="p-3">XP</th>
                         </tr>
                     </thead>
-                    <tbody id="teacher-table-body" class="divide-y divide-slate-100">
-                        <!-- Wird per JS befüllt -->
+                    <tbody id="teacher-table-body" class="divide-y divide-slate-100 bg-white">
+                        <tr><td colspan="6" class="p-6 text-center text-slate-400">Noch keine Ergebnisse gespeichert.</td></tr>
                     </tbody>
                 </table>
+            </div>
+        </div>
+
+        <!-- 5. LEVEL-UP OVERLAY (Konfetti + automatischer Aufstieg) -->
+        <div id="view-levelup" class="hidden p-10 text-center fade-in">
+            <div class="text-6xl mb-4">🎉</div>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-indigo-600 mb-2" id="levelup-title">Stufe geschafft!</h2>
+            <p class="text-slate-600 text-base sm:text-lg mb-4" id="levelup-text">Herzlichen Glückwunsch! Du steigst automatisch in die nächste Stufe auf...</p>
+            <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-indigo-50 text-indigo-700 text-sm font-bold animate-pulse">
+                <span>⏳</span> Nächste Stufe startet gleich...
             </div>
         </div>
 
@@ -679,14 +674,15 @@
             return generated;
         }
 
-        // --- FORTSCHRITT SPEICHERN & LADEN (pro Schüler & Stufe) ---
+        // --- FORTSCHRITT SPEICHERN & LADEN (pro Schüler) ---
         function getProgressKey() {
-            return `mathe_progress_${studentClass.toLowerCase()}_${studentName.toLowerCase()}_lvl${selectedLevel}`;
+            return `mathe_progress_${studentClass.toLowerCase()}_${studentName.toLowerCase()}`;
         }
 
         function saveProgress() {
             if (!studentName || !studentClass) return;
             const state = {
+                selectedLevel,
                 queue,
                 retryQueue,
                 currentQuestion,
@@ -706,14 +702,6 @@
         }
 
         // --- LOGIN & NAVIGATION ---
-        function selectLevel(lvl) {
-            selectedLevel = lvl;
-            document.querySelectorAll('.lvl-btn').forEach(btn => {
-                btn.className = "lvl-btn p-3 rounded-xl border-2 border-slate-200 hover:border-indigo-300 text-slate-600 font-bold text-sm text-center transition";
-            });
-            document.getElementById(`lvl-btn-${lvl}`).className = "lvl-btn p-3 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 font-bold text-sm text-center transition";
-        }
-
         function toggleTeacherLogin() {
             const box = document.getElementById('teacher-login-box');
             box.classList.toggle('hidden');
@@ -731,7 +719,7 @@
         }
 
         function showView(viewId) {
-            ['view-login', 'view-quiz', 'view-result', 'view-teacher'].forEach(id => {
+            ['view-login', 'view-quiz', 'view-result', 'view-teacher', 'view-levelup'].forEach(id => {
                 document.getElementById(id).classList.add('hidden');
             });
             document.getElementById(viewId).classList.remove('hidden');
@@ -756,17 +744,13 @@
             studentName = fname;
             studentClass = sclass;
 
-            // Header befüllen
-            document.getElementById('display-student-name').textContent = studentName;
-            document.getElementById('display-student-class').textContent = `Klasse ${studentClass} • Stufe ${selectedLevel}`;
-            document.getElementById('avatar-initial').textContent = studentName.charAt(0).toUpperCase();
-
-            // Prüfen, ob ein gespeicherter Fortschritt für diesen Schüler & diese Stufe existiert
+            // Prüfen, ob ein gespeicherter Fortschritt für diesen Schüler existiert
             const savedRaw = localStorage.getItem(getProgressKey());
             if (savedRaw) {
                 try {
                     const saved = JSON.parse(savedRaw);
                     if (saved.currentQuestion || (saved.queue && saved.queue.length > 0) || (saved.retryQueue && saved.retryQueue.length > 0)) {
+                        selectedLevel = saved.selectedLevel || 1;
                         queue = saved.queue || [];
                         retryQueue = saved.retryQueue || [];
                         isRetryRound = saved.isRetryRound || false;
@@ -775,10 +759,13 @@
                         totalInitialQuestions = saved.totalInitialQuestions || 1;
                         firstTryCorrect = saved.firstTryCorrect || 0;
                         solvedCount = saved.solvedCount || 0;
-                        // Aktuelle Aufgabe wieder vorne in die Queue legen, damit sie direkt erscheint
                         if (saved.currentQuestion) {
                             queue.unshift(saved.currentQuestion);
                         }
+                        // Header befüllen
+                        document.getElementById('display-student-name').textContent = studentName;
+                        document.getElementById('display-student-class').textContent = `Klasse ${studentClass} • Stufe ${selectedLevel}`;
+                        document.getElementById('avatar-initial').textContent = studentName.charAt(0).toUpperCase();
                         updateStatsUI();
                         showView('view-quiz');
                         loadNextQuestion();
@@ -789,12 +776,9 @@
                 }
             }
 
-            // Kein alter Stand vorhanden -> neu starten (Stufe 1 wird zufällig generiert)
-            if (selectedLevel === 1) {
-                queue = generateLevel1Questions();
-            } else {
-                queue = allQuestions.filter(q => q.level === selectedLevel);
-            }
+            // Kein alter Stand vorhanden -> immer in Stufe 1 starten
+            selectedLevel = 1;
+            queue = generateLevel1Questions();
             totalInitialQuestions = queue.length;
             retryQueue = [];
             isRetryRound = false;
@@ -802,6 +786,11 @@
             streak = 0;
             firstTryCorrect = 0;
             solvedCount = 0;
+
+            // Header befüllen
+            document.getElementById('display-student-name').textContent = studentName;
+            document.getElementById('display-student-class').textContent = `Klasse ${studentClass} • Stufe ${selectedLevel}`;
+            document.getElementById('avatar-initial').textContent = studentName.charAt(0).toUpperCase();
 
             updateStatsUI();
             showView('view-quiz');
@@ -880,22 +869,23 @@
                 updateStatsUI();
 
                 if (attempts < 3) {
-                    fb.className = "mt-5 p-4 rounded-2xl border text-sm font-medium bg-rose-50 border-rose-200 text-rose-800 fade-in";
-                    fb.innerHTML = `❌ Leider noch nicht richtig. Versuch ${attempts} von 3 – probier es noch einmal!`;
+                    fb.className = "mt-5 p-4 rounded-2xl border text-sm font-bold bg-rose-50 border-rose-200 text-rose-700 fade-in";
+                    fb.textContent = `❌ Leider noch nicht richtig. Versuch ${attempts} von 3.`;
                     fb.classList.remove('hidden');
                 } else {
-                    // 3. Fehlversuch -> Schritt-für-Schritt Hilfe anzeigen & Aufgabe für Wiederholung merken
-                    fb.className = "mt-5 p-4 rounded-2xl border text-sm font-medium bg-rose-50 border-rose-200 text-rose-800 fade-in";
-                    fb.innerHTML = `❌ 3. Fehlversuch. Schau dir die Schritt-für-Schritt Hilfe an – die Aufgabe kommt am Ende noch einmal!`;
+                    // 3. Fehlversuch -> Schritt-für-Schritt-Hilfe zeigen & für Wiederholung merken
+                    fb.className = "mt-5 p-4 rounded-2xl border text-sm font-bold bg-rose-50 border-rose-200 text-rose-700 fade-in";
+                    fb.textContent = "❌ 3. Fehlversuch – schau dir die Schritt-für-Schritt Hilfe an. Die Aufgabe kommt am Ende nochmal!";
                     fb.classList.remove('hidden');
 
-                    const stepsList = document.getElementById('help-steps');
-                    stepsList.innerHTML = currentQuestion.steps.map(s => `<li>${s}</li>`).join('');
+                    const stepsEl = document.getElementById('help-steps');
+                    stepsEl.innerHTML = currentQuestion.steps.map(s => `<li>${s}</li>`).join('');
                     document.getElementById('help-solution').textContent = currentQuestion.answer[0];
                     document.getElementById('help-box').classList.remove('hidden');
 
-                    // Für Wiederholung einreihen
-                    retryQueue.push(currentQuestion);
+                    if (!retryQueue.includes(currentQuestion)) {
+                        retryQueue.push(currentQuestion);
+                    }
 
                     inputEl.disabled = true;
                     document.getElementById('btn-check').classList.add('hidden');
@@ -914,19 +904,16 @@
             document.getElementById('display-streak').textContent = streak;
             const lvl = Math.floor(xp / 60) + 1;
             document.getElementById('display-level').textContent = `Level ${lvl}`;
-            const progress = Math.min(100, Math.round((solvedCount / totalInitialQuestions) * 100));
+            const progress = totalInitialQuestions > 0 ? Math.min(100, Math.round((solvedCount / totalInitialQuestions) * 100)) : 0;
             document.getElementById('progress-bar').style.width = `${progress}%`;
         }
 
-        // --- ABSCHLUSS & SPEICHERUNG ---
+        // --- ABSCHLUSS & AUTOMATISCHER LEVEL-AUFSTIEG ---
         function finishTraining() {
             const percent = totalInitialQuestions > 0 ? Math.round((firstTryCorrect / totalInitialQuestions) * 100) : 0;
             const finalLvl = Math.floor(xp / 60) + 1;
 
-            document.getElementById('res-xp').textContent = xp;
-            document.getElementById('res-first-try').textContent = `${percent}%`;
-            document.getElementById('res-level').textContent = `Lvl ${finalLvl}`;
-
+            // Ergebnis der aktuellen Stufe speichern (Supabase + lokal)
             saveResult({
                 student_class: studentClass,
                 student_name: studentName,
@@ -934,6 +921,47 @@
                 first_try: `${firstTryCorrect}/${totalInitialQuestions} (${percent}%)`,
                 xp: xp
             });
+
+            // Konfetti auslösen
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 150,
+                    spread: 80,
+                    origin: { y: 0.6 }
+                });
+            }
+
+            // Wenn noch nicht Stufe 3 erreicht ist -> Glückwunsch & automatisch weiter ins nächste Level!
+            if (selectedLevel < 3) {
+                const finishedLevel = selectedLevel;
+                selectedLevel++;
+                document.getElementById('levelup-title').textContent = `Glückwunsch! Stufe ${finishedLevel} geschafft!`;
+                document.getElementById('levelup-text').textContent = `Du steigst automatisch in Stufe ${selectedLevel} auf...`;
+                showView('view-levelup');
+
+                // Nächste Stufe vorbereiten und speichern
+                queue = allQuestions.filter(q => q.level === selectedLevel);
+                totalInitialQuestions = queue.length;
+                retryQueue = [];
+                isRetryRound = false;
+                firstTryCorrect = 0;
+                solvedCount = 0;
+                currentQuestion = null;
+                saveProgress();
+
+                setTimeout(() => {
+                    document.getElementById('display-student-class').textContent = `Klasse ${studentClass} • Stufe ${selectedLevel}`;
+                    updateStatsUI();
+                    showView('view-quiz');
+                    loadNextQuestion();
+                }, 3200);
+                return;
+            }
+
+            // Nach Stufe 3: finale Ergebnis-Ansicht
+            document.getElementById('res-xp').textContent = xp;
+            document.getElementById('res-first-try').textContent = `${percent}%`;
+            document.getElementById('res-level').textContent = `Lvl ${finalLvl}`;
 
             clearProgress();
             showView('view-result');
