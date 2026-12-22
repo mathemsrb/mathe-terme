@@ -113,6 +113,13 @@
                     <datalist id="plz-list"></datalist>
                     <p id="plz-hint" class="hidden text-xs text-emerald-600 font-medium mt-1"></p>
                 </div>
+                <div id="school-select-box" class="hidden">
+                    <label class="block text-sm font-semibold text-slate-700 mb-1">Deine Schule (MS / Gymnasium)</label>
+                    <select id="input-school" class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition text-sm">
+                        <option value="">Bitte Schule wählen...</option>
+                    </select>
+                    <p class="text-[11px] text-slate-400 mt-1">Auswahl basiert auf hinterlegten MS &amp; Gymnasien zur PLZ (ohne externe API).</p>
+                </div>
                 <div id="login-error" class="hidden text-sm text-rose-600 bg-rose-50 p-3 rounded-xl border border-rose-200"></div>
                 <button onclick="startTraining()" class="w-full py-3.5 mt-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-lg shadow-indigo-200 transition transform active:scale-95">
                     Training starten →
@@ -1091,9 +1098,9 @@
             "5600": "St. Johann im Pongau", "5700": "Zell am See", "5760": "Saalfelden", "5580": "Tamsweg",
             // Tirol
             "6020": "Innsbruck", "6060": "Hall in Tirol", "6130": "Schwaz", "6200": "Jenbach",
+            "6240": "Rattenberg",
             "6300": "Wörgl", "6330": "Kufstein", "6370": "Kitzbühel", "6410": "Telfs",
             "6460": "Imst", "6500": "Landeck", "6600": "Reutte", "9900": "Lienz",
-            "6240": "Rattenberg",
             // Vorarlberg
             "6700": "Bludenz", "6800": "Feldkirch", "6830": "Rankweil", "6845": "Hohenems",
             "6850": "Dornbirn", "6890": "Lustenau", "6900": "Bregenz", "6922": "Wolfurt",
@@ -1124,6 +1131,54 @@
             "9560": "Feldkirchen in Kärnten", "9620": "Hermagor", "9800": "Spittal an der Drau"
         };
 
+        // Lokale Auswahl von Mittelschulen (MS) und Gymnasien (AHS) nach PLZ
+        const schoolsByPlz = {
+            "1010": ["MS Stubenbastei", "Akademisches Gymnasium Wien", "Schottengymnasium"],
+            "1020": ["MS Pazmanitengasse", "BG/BRG Vereinsgasse", "GRG Zirkusgasse"],
+            "1030": ["MS Petrusgasse", "BG/BRG Boerhaavegasse", "GRG Hagenmüllergasse"],
+            "1040": ["MS Schäffergasse", "Theresianische Akademie", "GRG Wiedner Gymnasium"],
+            "1050": ["MS Embelgasse", "BG/BRG Reinprechtsdorfer Straße", "GRG Waltergasse"],
+            "1060": ["MS Corneliusgasse", "BRG Rahlgasse", "GRG Marchettigasse"],
+            "1070": ["MS Neubaugasse", "BG/BRG Kandlgasse", "GRG Westbahnstraße"],
+            "1080": ["MS Pfeilgasse", "BG/BRG Albertgasse", "Piaristengymnasium"],
+            "1090": ["MS Hahngasse", "BG/BRG Wasagasse", "GRG Grünentorgasse"],
+            "1100": ["MS Knöllgasse", "BG/BRG Pichelmayergasse", "GRG Kundmanngasse (Außenstelle)"],
+            "1120": ["MS Rosasgasse", "BG/BRG Fichtnergasse", "GRG Rosasgasse"],
+            "1130": ["MS Wenzgasse", "BG/BRG Wenzgasse", "GRG ERP"],
+            "1140": ["MS Linzer Straße", "BG/BRG Astgasse", "GRG Auf der Schmelz"],
+            "1150": ["MS Schinaglgasse", "BG/BRG Henriettenplatz", "GRG Diefenbachgasse"],
+            "1160": ["MS Koppstraße", "BG/BRG Maroltingergasse", "GRG Schuhmeierplatz"],
+            "1170": ["MS Parhamerplatz", "BG/BRG Geblergasse", "GRG Klostergasse"],
+            "1180": ["MS Schopenhauerstraße", "BG/BRG Klostergasse", "GRG Haizingergasse"],
+            "1190": ["MS In der Krim", "BG/BRG Billrothstraße", "GRG Krottenbachstraße"],
+            "1210": ["MS Franklinplatz", "BG/BRG Franklinstraße", "GRG Ödenburger Straße"],
+            "1220": ["MS Konstanziagasse", "BG/BRG Contiweg", "GRG Bernoullistraße"],
+            "1230": ["MS Anton-Baumgartner-Straße", "BG/BRG Geblergasse (Liesing)", "GRG Alt Erlaa"],
+            "2700": ["MS Herzog Leopold", "BG/BRG Zehnergasse", "BHAK/BHAS & Gymnasium Babenbergerring"],
+            "3100": ["MS St. Pölten Zentrum", "BG/BRG Josefstraße", "ORG St. Pölten"],
+            "3500": ["MS Krems", "BG/BRG Piaristengasse", "BRG Ringstraße Krems"],
+            "4020": ["MS Bindermichl", "Akademisches Gymnasium Linz", "BG/BRG Ramsauerstraße"],
+            "4600": ["MS Wels Pernau", "BG/BRG Dr.-Schauer-Straße", "BRG Wallererstraße"],
+            "4400": ["MS Steyr Tabor", "BG/BRG Michaelerplatz", "BRG Steyr"],
+            "5020": ["MS Nonntal", "Akademisches Gymnasium Salzburg", "BG/BRG Zaunergasse"],
+            "6020": ["MS Innsbruck Pembaurstraße", "Akademisches Gymnasium Innsbruck", "BRG Adolf-Pichler-Platz"],
+            "6240": ["MS Rattenberg", "BG/BRG Wörgl (Region)", "BORG Rattenberg (Region)"],
+            "6330": ["MS Kufstein", "BG/BRG Kufstein"],
+            "6800": ["MS Feldkirch", "BG/BRG Rebberggasse", "BG/BRG Schillerstraße"],
+            "6900": ["MS Bregenz Stadt", "BG/BRG Blumenstraße", "BG Gallusstraße"],
+            "7000": ["MS Eisenstadt", "BG/BRG Kurzwernhartgasse", "Gymnasium der Diözese Eisenstadt"],
+            "8010": ["MS St. Leonhard", "Akademisches Gymnasium Graz", "BG/BRG Lichtenfelsgasse", "BG/BRG Carneri"],
+            "8020": ["MS Gries", "BG/BRG Pestalozzi", "BG/BRG Keplerstraße", "BG/BRG Dreihackengasse"],
+            "8041": ["MS Liebenau", "BG/BRG Liebenau"],
+            "8045": ["MS Andritz", "BG/BRG Andritz"],
+            "8200": ["MS Gleisdorf", "BG/BRG Gleisdorf"],
+            "8600": ["MS Bruck an der Mur", "BG/BRG Bruck an der Mur"],
+            "8605": ["MS Kapfenberg", "BG/BRG Kapfenberg"],
+            "8700": ["MS Leoben", "BG/BRG Leoben Altstadt", "BG/BRG Neu Leicester"],
+            "9020": ["MS Klagenfurt", "Ingeborg-Bachmann-Gymnasium", "BG/BRG Viktring"],
+            "9500": ["MS Villach", "BG/BRG St. Martin", "Perau-Gymnasium"]
+        };
+
         // Datalist für Autovervollständigung befüllen
         (function initPlzDatalist() {
             const list = document.getElementById('plz-list');
@@ -1133,19 +1188,45 @@
                 .join('');
         })();
 
+        // Aktualisiert die Schulauswahl (MS & Gymnasien) passend zur erkannten 4-stelligen PLZ
+        function updateSchoolDropdownByPlz(plz) {
+            const box = document.getElementById('school-select-box');
+            const select = document.getElementById('input-school');
+            if (!box || !select) return;
+
+            const schools = schoolsByPlz[plz];
+            if (schools && schools.length > 0) {
+                select.innerHTML = `<option value="">Bitte Schule wählen (optional)...</option>` +
+                    schools.map(s => `<option value="${s}">${s}</option>`).join('') +
+                    `<option value="__OTHER__">Andere MS / Gymnasium (nur Ort nutzen)</option>`;
+                box.classList.remove('hidden');
+            } else {
+                select.innerHTML = `<option value="">Bitte Schule wählen...</option>`;
+                box.classList.add('hidden');
+            }
+        }
+
         // Erkennt eine 4-stellige PLZ und ergänzt den passenden Ort automatisch
         function handleSchoolLocationInput(input) {
             const val = input.value.trim();
             const hint = document.getElementById('plz-hint');
-            if (!hint) return;
-            const match = val.match(/^(\d{4})$/);
-            if (match && plzMap[match[1]]) {
-                const full = `${match[1]} ${plzMap[match[1]]}`;
+            const match4 = val.match(/^(\d{4})$/);
+            const matchPrefix = val.match(/^(\d{4})\s+/);
+
+            if (match4 && plzMap[match4[1]]) {
+                const full = `${match4[1]} ${plzMap[match4[1]]}`;
                 input.value = full;
-                hint.textContent = `✓ Erkannt: ${full}`;
-                hint.classList.remove('hidden');
+                if (hint) {
+                    hint.textContent = `✓ Erkannt: ${full}`;
+                    hint.classList.remove('hidden');
+                }
+                updateSchoolDropdownByPlz(match4[1]);
+            } else if (matchPrefix && schoolsByPlz[matchPrefix[1]]) {
+                if (hint) hint.classList.add('hidden');
+                updateSchoolDropdownByPlz(matchPrefix[1]);
             } else {
-                hint.classList.add('hidden');
+                if (hint) hint.classList.add('hidden');
+                updateSchoolDropdownByPlz("");
             }
         }
 
@@ -1189,7 +1270,10 @@
             err.classList.add('hidden');
 
             studentName = fname;
-            studentClass = sclass;
+            const selectedSchool = document.getElementById('input-school')?.value || "";
+            studentClass = (selectedSchool && selectedSchool !== "__OTHER__")
+                ? `${sclass} – ${selectedSchool}`
+                : sclass;
 
             // Prüfen, ob ein gespeicherter Fortschritt für diesen Schüler existiert
             const savedRaw = localStorage.getItem(getProgressKey());
@@ -1608,6 +1692,28 @@
             if (lastLevelTime !== null && elapsedSec < lastLevelTime) {
                 personalNotes.push(`⏱️ Schneller als in der vorigen Stufe (${elapsedSec}s statt ${lastLevelTime}s)!`);
             }
+            if (personalEl) {
+                if (personalNotes.length > 0) {
+                    personalEl.textContent = personalNotes.join(" • ");
+                    personalEl.classList.remove('hidden');
+                } else {
+                    personalEl.classList.add('hidden');
+                }
+            }
+
+            // 2. Kleine Abzeichen (Badges) vergeben
+            const badgesEl = document.getElementById('levelup-badges');
+            const badges = [];
+            if (percent === 100) badges.push("🏆 Fehlerfrei-Held");
+            if (lastLevelTime !== null && elapsedSec < lastLevelTime) badges.push("⚡ Blitzrechner");
+            if (retryQueue.length > 0 || isRetryRound) badges.push("💪 Dranbleiber");
+            if (streak >= 4) badges.push("🔥 Heißer Lauf");
+            if (badgesEl) {
+                badgesEl.innerHTML = badges
+                    .map(b => `<span class="px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-extrabold border border-amber-200">${b}</span>`)
+                    .join('');
+            }
+
             // 3. Gemeinsames Schulort-Ziel (2.000 XP) direkt aus der Supabase-Datenbank berechnen
             const CLASS_GOAL_XP = 2000;
             let classTotalXP = 0;
