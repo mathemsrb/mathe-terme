@@ -469,6 +469,24 @@
                 steps: ["Vor der Klammer steht ein Minus – alle Vorzeichen drehen sich um.", `${a1} - ${v1} - ${b1} = ${a1 - b1} - ${v1}.`]
             });
 
+            // Zusammenfassen mit zwei Variablen (beide mit zufälligen Koeffizienten)
+            const pairPool = [["x", "y"], ["a", "b"], ["m", "n"]];
+            const [vx, vy] = pairPool[randInt(0, pairPool.length - 1)];
+            const cx1 = randInt(5, 10), cx2 = randInt(1, 4), cx3 = randInt(1, 3);
+            const cy1 = randInt(2, 6), cy2 = randInt(1, 4);
+            const resX = cx1 - cx2 + cx3;
+            const resY = cy1 + cy2;
+            qs.push({
+                level: 2, topic: "3.4 Terme addieren/subtrahieren", type: "input",
+                text: "Fasse gleichartige Glieder zusammen:",
+                expr: `${cx1}${vx} + ${cy1}${vy} - ${cx2}${vx} + ${cx3}${vx} + ${cy2}${vy}`,
+                answer: [`${resX}${vx}+${resY}${vy}`, `${resY}${vy}+${resX}${vx}`],
+                steps: [
+                    `Sortiere nach Variablen: (${cx1} - ${cx2} + ${cx3})${vx} + (${cy1} + ${cy2})${vy}.`,
+                    `Ergebnis: ${resX}${vx} + ${resY}${vy}.`
+                ]
+            });
+
             const k3 = randInt(2, 5), m3 = randInt(2, 6), v3 = pick();
             qs.push({
                 level: 2, topic: "3.5 Terme multiplizieren", type: "input",
@@ -495,6 +513,12 @@
                 answer: [`${v7}^2-${b7 * b7}`, `${v7}²-${b7 * b7}`],
                 steps: [`Formel: (a + b)(a - b) = a² - b²`, `Ergebnis: ${v7}^2 - ${b7 * b7}.`]
             });
+
+            // Reihenfolge zufällig mischen, damit Stufe 2 nicht immer gleich startet
+            for (let i = qs.length - 1; i > 0; i--) {
+                const j = randInt(0, i);
+                [qs[i], qs[j]] = [qs[j], qs[i]];
+            }
 
             return qs;
         }
