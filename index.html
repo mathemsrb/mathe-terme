@@ -3,340 +3,249 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mathe-Trainer: Terme & Binomische Formeln</title>
+    <title>Mathe-Trainer: Terme &amp; Binomische Formeln</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
-        body {
-            font-family: 'Inter', sans-serif;
-            background: linear-gradient(135deg, #eef2ff 0%, #f8fafc 50%, #ecfdf5 100%);
-        }
-        .math-font {
-            font-family: 'Courier New', Courier, monospace;
-            font-weight: 700;
-            letter-spacing: 0.5px;
-        }
-        .fade-in {
-            animation: fadeIn 0.35s ease-out;
-        }
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-        /* Echte Bruchdarstellung mit waagrechtem Bruchstrich */
-        .frac {
-            display: inline-flex;
-            flex-direction: column;
-            align-items: stretch;
-            vertical-align: middle;
-            margin: 0 0.25rem;
-            text-align: center;
-            line-height: 1.1;
-        }
-        .frac .num {
-            border-bottom: 2px solid #0f172a;
-            padding: 0 0.25rem 0.1rem;
-        }
-        .frac .den {
-            padding: 0.1rem 0.25rem 0;
+        body { font-family: 'Inter', sans-serif; }
+        .math-expr { font-family: 'Inter', sans-serif; letter-spacing: 0.01em; }
+        @media print {
+            .no-print { display: none !important; }
+            body { background: white !important; }
         }
     </style>
 </head>
-<body class="min-h-screen flex items-center justify-center p-3 sm:p-6 text-slate-800">
-    <div class="w-full max-w-3xl bg-white rounded-3xl shadow-xl border border-slate-200 overflow-hidden">
+<body class="bg-gradient-to-br from-indigo-50 via-slate-50 to-emerald-50 min-h-screen text-slate-800">
 
-        <!-- TOP HEADER (nur im Quiz sichtbar) -->
-        <div id="game-header" class="hidden bg-slate-900 text-white px-5 py-4 flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-                <div id="avatar-initial" class="w-10 h-10 rounded-full bg-indigo-500 flex items-center justify-center font-extrabold text-lg">L</div>
+    <!-- Header -->
+    <header class="no-print bg-white/80 backdrop-blur border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-extrabold text-lg shadow-sm">x²</div>
                 <div>
-                    <div id="display-student-name" class="font-bold text-sm sm:text-base leading-tight">Schüler</div>
-                    <div id="display-student-class" class="text-xs text-slate-400">Stufe 1</div>
+                    <div class="font-extrabold text-slate-900 leading-tight text-sm sm:text-base">Mathe-Trainer</div>
+                    <div class="text-[11px] text-slate-500 font-medium">Terme &amp; Binomische Formeln</div>
                 </div>
             </div>
-            <div class="flex items-center gap-3 sm:gap-4 text-sm font-semibold">
-                <div class="flex items-center gap-1.5 bg-slate-800 px-3 py-1.5 rounded-full">
-                    <span class="text-amber-400">★</span>
-                    <span id="display-xp">0 XP</span>
-                </div>
-                <button type="button" onclick="showStreakFeedback()" title="Klicke für Streak-Feedback"
-                        class="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-full transition cursor-pointer active:scale-95">
-                    <span class="text-orange-400">🔥</span>
-                    <span id="display-streak">0</span>
-                </button>
-                <div class="hidden sm:flex items-center gap-1.5 bg-indigo-600 px-3 py-1.5 rounded-full">
-                    <span id="display-level">Level 1</span>
-                </div>
-                <button type="button" id="btn-sound" onclick="toggleSound()" title="Sound ein/aus"
-                        class="flex items-center justify-center w-8 h-8 bg-slate-800 hover:bg-slate-700 rounded-full transition cursor-pointer">
+            <div class="flex items-center gap-2">
+                <button id="sound-toggle" onclick="toggleSound()" title="Sound umschalten" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-sm transition">
                     🔊
                 </button>
-            </div>
-        </div>
-        <!-- Streak-Feedback-Banner -->
-        <div id="streak-toast" class="hidden bg-orange-50 border-b border-orange-200 text-orange-900 px-6 py-3 text-sm font-semibold text-center fade-in"></div>
-        <div id="progress-container" class="hidden w-full bg-slate-200 h-2.5">
-            <div id="progress-bar" class="bg-gradient-to-r from-indigo-500 to-emerald-500 h-2.5 transition-all duration-500" style="width: 0%"></div>
-        </div>
-
-        <!-- 1. ANMELDUNG (Nur Vorname / Lehrer) -->
-        <div id="view-login" class="p-6 sm:p-10">
-            <div class="text-center mb-8">
-                <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-indigo-100 text-indigo-600 text-3xl mb-4 shadow-sm">
-                    xʸ
+                <div id="header-user-info" class="hidden flex items-center gap-2">
+                    <span id="display-student-name" class="text-xs sm:text-sm font-bold text-slate-700 bg-slate-100 px-3 py-1.5 rounded-xl"></span>
+                    <span id="display-xp" class="text-xs sm:text-sm font-extrabold text-amber-700 bg-amber-100 px-3 py-1.5 rounded-xl">0 XP</span>
                 </div>
-                <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Mathe-Trainer: Terme</h1>
+                <button onclick="openTeacherLogin()" class="text-xs font-bold text-slate-600 hover:text-indigo-600 px-3 py-1.5 rounded-xl border border-slate-200 hover:border-indigo-300 bg-white transition">
+                    Lehrer
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-4xl mx-auto px-4 py-6 sm:py-8">
+
+        <!-- 1. LOGIN VIEW (nur Vorname) -->
+        <section id="view-login" class="max-w-md mx-auto bg-white rounded-3xl shadow-xl border border-slate-200 p-6 sm:p-8 mt-4">
+            <div class="text-center mb-6">
+                <div class="w-16 h-16 mx-auto mb-3 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center text-3xl font-extrabold shadow-inner">
+                    📐
+                </div>
+                <h1 class="text-2xl font-extrabold text-slate-900">Willkommen!</h1>
+                <p class="text-sm text-slate-500 mt-1">Gib deinen Vornamen ein und starte das Training.</p>
             </div>
 
-            <!-- Schüler Login Formular -->
-            <div id="student-login-box" class="space-y-4">
+            <div class="space-y-4">
                 <div>
-                    <label class="block text-sm font-semibold text-slate-700 mb-1">Dein Vorname</label>
-                    <input type="text" id="input-firstname" placeholder="z. B. Lukas" onkeypress="if(event.key==='Enter') startTraining()" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                    <label for="input-name" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Dein Vorname</label>
+                    <input type="text" id="input-name" placeholder="z. B. Lukas" class="w-full px-4 py-3 rounded-2xl border border-slate-300 text-base font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" onkeydown="if(event.key==='Enter') startTraining()">
                 </div>
-                <div id="login-error" class="hidden text-sm text-rose-600 bg-rose-50 p-3 rounded-xl border border-rose-200"></div>
-                <button onclick="startTraining()" class="w-full py-3.5 mt-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-lg shadow-indigo-200 transition transform active:scale-95">
+
+                <div id="login-error" class="hidden text-sm font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3.5 py-2.5"></div>
+
+                <button onclick="startTraining()" class="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold rounded-2xl shadow-lg shadow-indigo-200 transition active:scale-95">
                     Training starten →
                 </button>
             </div>
+        </section>
 
-            <!-- Lehrer Login Toggle -->
-            <div class="mt-8 pt-6 border-t border-slate-100 text-center">
-                <button onclick="toggleTeacherLogin()" class="text-sm text-slate-500 hover:text-indigo-600 font-medium transition">
-                    Lehrer-Login öffnen
-                </button>
-                <div id="teacher-login-box" class="hidden mt-4 max-w-xs mx-auto flex gap-2">
-                    <input type="password" id="input-teacher-code" placeholder="Code eingeben" onkeypress="if(event.key==='Enter') loginTeacher()" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-500">
-                    <button onclick="loginTeacher()" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white text-sm font-bold rounded-xl transition">
-                        OK
-                    </button>
+        <!-- 2. GAME / TRAINING VIEW -->
+        <section id="view-game" class="hidden max-w-2xl mx-auto">
+            <!-- Statusleiste -->
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <div class="flex items-center gap-2">
+                    <span id="badge-level" class="px-3 py-1 rounded-full bg-indigo-600 text-white text-xs font-extrabold">Stufe 1</span>
+                    <span id="badge-topic" class="px-3 py-1 rounded-full bg-slate-200 text-slate-700 text-xs font-bold">3.3 Terme</span>
+                    <span id="badge-streak" class="hidden px-3 py-1 rounded-full bg-orange-100 text-orange-700 text-xs font-extrabold">🔥 0</span>
                 </div>
-                <div id="teacher-error" class="hidden mt-2 text-xs text-rose-600">Falscher Lehrer-Code!</div>
-            </div>
-        </div>
-
-        <!-- 2. AUFGABEN-ANSICHT -->
-        <div id="view-quiz" class="hidden p-6 sm:p-8 fade-in">
-            <div class="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
-                <span id="q-topic">Kapitel 3.3</span>
-                <span id="q-counter">Aufgabe 1 / 8</span>
+                <span id="progress-text" class="text-xs font-bold text-slate-500">Aufgabe 1 / 8</span>
             </div>
 
-            <!-- Info-Badge für Wiederholungsrunde -->
-            <div id="retry-badge" class="hidden mb-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">
-                <span>↻</span> Wiederholungsrunde: Diese Aufgabe hattest du vorher falsch
+            <!-- Fortschrittsbalken -->
+            <div class="w-full bg-slate-200 rounded-full h-2.5 mb-5 overflow-hidden">
+                <div id="progress-bar" class="bg-indigo-600 h-2.5 rounded-full transition-all duration-300" style="width: 10%"></div>
             </div>
 
-            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 mb-6">
-                <h2 class="text-lg sm:text-xl font-bold text-slate-800 mb-3" id="q-text">Fragetext</h2>
-                <div id="q-expression" class="text-xl sm:text-2xl math-font text-center py-3 px-4 bg-white rounded-xl border border-slate-200 text-slate-900 shadow-sm">
-                    Ausdruck
-                </div>
-            </div>
+            <!-- Aufgaben-Karte -->
+            <div class="bg-white rounded-3xl shadow-xl border border-slate-200 p-5 sm:p-7">
+                <p id="question-text" class="text-base sm:text-lg font-bold text-slate-800 mb-3"></p>
 
-            <!-- Eingabebereich -->
-            <div id="input-area" class="space-y-3">
-                <div class="flex flex-col sm:flex-row gap-2">
-                    <input type="text" id="input-answer" placeholder="Deine Antwort eingeben (z. B. 4x+2)" 
-                           onkeypress="if(event.key==='Enter') checkAnswer()"
-                           class="flex-1 px-4 py-3.5 rounded-xl border-2 border-slate-300 focus:outline-none focus:border-indigo-500 text-base font-medium transition">
-                    <button id="btn-check" onclick="checkAnswer()" class="px-6 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-md transition active:scale-95">
-                        Prüfen
-                    </button>
+                <!-- Optionale SVG-Grafik -->
+                <div id="question-svg" class="hidden flex justify-center my-4"></div>
+
+                <!-- Term-Ausdruck -->
+                <div id="question-expr-wrap" class="hidden bg-indigo-50 border border-indigo-100 rounded-2xl px-5 py-4 text-center my-4">
+                    <div id="question-expr" class="math-expr text-2xl sm:text-3xl font-extrabold text-indigo-900"></div>
                 </div>
-                <!-- Potenzen-, Malpunkt- & Bruch-Editor -->
-                <div class="flex flex-wrap items-center gap-1.5 pt-1">
-                    <span class="text-xs font-semibold text-slate-500 mr-1">Editor:</span>
-                    <button type="button" onclick="insertSymbol('²')" class="px-3 py-1.5 text-sm font-bold bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 text-slate-700 rounded-lg border border-slate-200 transition active:scale-95">□²</button>
-                    <button type="button" onclick="insertSymbol('³')" class="px-3 py-1.5 text-sm font-bold bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 text-slate-700 rounded-lg border border-slate-200 transition active:scale-95">□³</button>
-                    <button type="button" onclick="insertSymbol('⁴')" class="px-3 py-1.5 text-sm font-bold bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 text-slate-700 rounded-lg border border-slate-200 transition active:scale-95">□⁴</button>
-                    <button type="button" onclick="insertSymbol('^')" class="px-3 py-1.5 text-sm font-bold bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 text-slate-700 rounded-lg border border-slate-200 transition active:scale-95">^</button>
-                    <button type="button" onclick="insertSymbol('·')" title="Malpunkt" class="px-3 py-1.5 text-sm font-bold bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 text-slate-700 rounded-lg border border-slate-200 transition active:scale-95">·</button>
-                    <button type="button" onclick="toggleFractionBuilder()" title="Bruch mit Bruchstrich eingeben" class="px-3 py-1.5 text-sm font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg border border-indigo-200 transition active:scale-95">
-                        <span class="frac" style="font-size:0.7em; margin:0;"><span class="num" style="border-bottom-width:1.5px;">a</span><span class="den">b</span></span>
-                    </button>
-                    <button type="button" onclick="insertSymbol('(')" class="px-3 py-1.5 text-sm font-bold bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 text-slate-700 rounded-lg border border-slate-200 transition active:scale-95">(</button>
-                    <button type="button" onclick="insertSymbol(')')" class="px-3 py-1.5 text-sm font-bold bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 text-slate-700 rounded-lg border border-slate-200 transition active:scale-95">)</button>
-                </div>
-                <!-- Visueller Bruch-Editor -->
-                <div id="fraction-builder" class="hidden mt-2 p-3 rounded-xl bg-indigo-50 border border-indigo-200 flex flex-wrap items-center gap-3 fade-in">
-                    <span class="text-xs font-bold text-indigo-800">Bruch einfügen:</span>
-                    <div class="inline-flex flex-col items-center">
-                        <input type="text" id="frac-num" placeholder="Zähler" class="w-24 px-2 py-1 text-center text-sm font-bold rounded-lg border border-indigo-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                        <div class="w-24 h-0.5 bg-slate-800 my-1"></div>
-                        <input type="text" id="frac-den" placeholder="Nenner" class="w-24 px-2 py-1 text-center text-sm font-bold rounded-lg border border-indigo-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                               onkeypress="if(event.key==='Enter') insertFraction()">
+
+                <!-- A: Text / Formel-Eingabe -->
+                <div id="area-input" class="mt-4">
+                    <div class="flex flex-wrap gap-1.5 mb-2.5">
+                        <button type="button" onclick="insertSymbol('²')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-indigo-100 text-slate-800 font-bold text-sm transition">□²</button>
+                        <button type="button" onclick="insertSymbol('³')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-indigo-100 text-slate-800 font-bold text-sm transition">□³</button>
+                        <button type="button" onclick="insertSymbol('⁴')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-indigo-100 text-slate-800 font-bold text-sm transition">□⁴</button>
+                        <button type="button" onclick="insertSymbol('^')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-indigo-100 text-slate-800 font-bold text-sm transition">^</button>
+                        <button type="button" onclick="insertSymbol('·')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-indigo-100 text-slate-800 font-bold text-sm transition">·</button>
+                        <button type="button" onclick="insertSymbol('(')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-indigo-100 text-slate-800 font-bold text-sm transition">(</button>
+                        <button type="button" onclick="insertSymbol(')')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-indigo-100 text-slate-800 font-bold text-sm transition">)</button>
+                        <button type="button" onclick="toggleFractionHelper()" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold text-sm transition">a/b Bruch</button>
                     </div>
-                    <div class="flex gap-1.5">
-                        <button type="button" onclick="insertFraction()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg transition active:scale-95">Einfügen</button>
-                        <button type="button" onclick="toggleFractionBuilder()" class="px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-600 text-xs font-bold rounded-lg border border-slate-200 transition">Schließen</button>
+
+                    <!-- Bruch-Eingabe-Helfer -->
+                    <div id="fraction-helper" class="hidden mb-3 p-3 rounded-2xl bg-indigo-50/70 border border-indigo-200 flex items-center gap-3">
+                        <div class="flex flex-col items-center w-28">
+                            <input type="text" id="frac-num" placeholder="Zähler" class="w-full px-2 py-1 text-center text-sm font-bold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <div class="w-full h-0.5 bg-slate-800 my-1"></div>
+                            <input type="text" id="frac-den" placeholder="Nenner" class="w-full px-2 py-1 text-center text-sm font-bold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <button type="button" onclick="applyFraction()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">
+                            Einfügen
+                        </button>
+                        <button type="button" onclick="toggleFractionHelper()" class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-500 text-xs font-bold hover:bg-slate-50">
+                            Abbrechen
+                        </button>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row gap-2.5">
+                        <input type="text" id="answer-input" placeholder="Deine Antwort hier eingeben..." class="flex-1 px-4 py-3 rounded-2xl border-2 border-slate-200 focus:border-indigo-500 focus:outline-none text-lg font-semibold" onkeydown="if(event.key==='Enter') checkAnswer()">
+                        <button onclick="checkAnswer()" class="px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-2xl shadow-lg shadow-emerald-200 transition active:scale-95">
+                            Prüfen
+                        </button>
                     </div>
                 </div>
-                <p class="text-xs text-slate-400">Tipp: Nutze den Editor für Potenzen (<span class="font-mono bg-slate-100 px-1 rounded">x²</span>), den Malpunkt (<span class="font-mono bg-slate-100 px-1 rounded">·</span>) oder Brüche. Leerzeichen spielen keine Rolle.</p>
-            </div>
 
-            <!-- Multiple-Choice Bereich -->
-            <div id="mc-area" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+                <!-- B: Multiple-Choice -->
+                <div id="area-mc" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4"></div>
 
-            <!-- Term-Baukasten Bereich -->
-            <div id="blocks-area" class="hidden space-y-4">
-                <div id="blocks-dropzone" class="min-h-[64px] p-3 rounded-2xl border-2 border-dashed border-indigo-300 bg-indigo-50/40 flex flex-wrap items-center justify-center gap-2">
-                    <span class="text-sm text-slate-400">Klicke die Blöcke unten in der richtigen Reihenfolge an.</span>
+                <!-- C: Term-Baukasten -->
+                <div id="area-builder" class="hidden mt-4">
+                    <div id="builder-output" class="min-h-[52px] px-4 py-3 rounded-2xl bg-slate-50 border-2 border-dashed border-slate-300 text-xl font-extrabold text-indigo-800 flex items-center justify-center mb-3"></div>
+                    <div id="builder-blocks" class="flex flex-wrap gap-2 justify-center mb-4"></div>
+                    <div class="flex justify-center gap-2.5">
+                        <button onclick="clearBuilder()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold">Löschen</button>
+                        <button onclick="checkAnswer()" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold shadow-md">Prüfen</button>
+                    </div>
                 </div>
-                <div id="blocks-pool" class="flex flex-wrap items-center justify-center gap-2"></div>
-                <div class="flex justify-center gap-2">
-                    <button type="button" onclick="resetBlocks()" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold rounded-xl transition">Zurücksetzen</button>
-                    <button id="btn-check-blocks" type="button" onclick="checkBlocksAnswer()" class="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold rounded-xl shadow-md transition active:scale-95">Prüfen</button>
+
+                <!-- D: Zuordnung (Match) -->
+                <div id="area-match" class="hidden mt-4 space-y-3"></div>
+
+                <!-- Tipp-Joker -->
+                <div class="mt-5 flex items-center justify-between gap-2">
+                    <button id="btn-hint" onclick="buyHint()" class="text-xs font-bold text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-3.5 py-2 rounded-xl transition">
+                        💡 Tipp freischalten (20 XP)
+                    </button>
                 </div>
-            </div>
 
-            <!-- Zuordnungs-Bereich -->
-            <div id="match-area" class="hidden space-y-3">
-                <p class="text-xs text-slate-500 text-center">Klicke zuerst links eine Beschreibung an und danach rechts die passende Karte.</p>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div id="match-left" class="space-y-2"></div>
-                    <div id="match-right" class="space-y-2"></div>
-                </div>
-            </div>
+                <!-- Feedback-Box -->
+                <div id="feedback-box" class="hidden mt-4 p-4 rounded-2xl border text-sm"></div>
 
-            <!-- Weiter-Button -->
-            <button id="btn-next" onclick="nextQuestion()" class="hidden w-full mt-5 py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-lg shadow-emerald-200 transition active:scale-95">
-                Nächste Aufgabe →
-            </button>
-
-            <!-- Tipp-Joker Button (20 XP) -->
-            <div class="mt-4 flex justify-end">
-                <button type="button" id="btn-hint-joker" onclick="buyHint()" class="px-3.5 py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold rounded-xl transition active:scale-95">
-                    💡 Tipp kaufen (20 XP)
-                </button>
-            </div>
-            <div id="hint-joker-box" class="hidden mt-3 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-900 font-medium fade-in"></div>
-
-            <!-- Feedback-Box -->
-            <div id="feedback-box" class="hidden mt-5 p-4 rounded-2xl border text-sm font-bold"></div>
-
-            <!-- Schritt-für-Schritt Hilfe -->
-            <div id="help-box" class="hidden mt-4 p-5 rounded-2xl bg-amber-50 border border-amber-200 text-sm text-amber-900 space-y-2 fade-in">
-                <div class="font-extrabold text-amber-800 flex items-center gap-2">
-                    <span>💡</span> Schritt-für-Schritt Hilfe
-                </div>
-                <ol id="help-steps" class="list-decimal list-inside space-y-1.5 text-amber-900"></ol>
-                <div class="pt-2 border-t border-amber-200 font-bold">
-                    Richtige Lösung: <span id="help-solution" class="font-mono bg-white px-2 py-0.5 rounded border border-amber-300"></span>
+                <!-- Weiter-Button -->
+                <div id="next-wrap" class="hidden mt-4 text-right">
+                    <button onclick="nextQuestion()" class="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold rounded-2xl shadow-lg transition active:scale-95">
+                        Nächste Aufgabe →
+                    </button>
                 </div>
             </div>
-        </div>
+        </section>
 
-        <!-- 5. LEVEL-UP OVERLAY -->
-        <div id="view-levelup" class="hidden p-8 sm:p-10 text-center fade-in">
-            <div class="text-6xl mb-4">🎉</div>
-            <h2 class="text-2xl sm:text-3xl font-extrabold text-indigo-600 mb-2" id="levelup-title">Stufe geschafft!</h2>
-            <p class="text-slate-600 text-base sm:text-lg mb-4" id="levelup-text">Schau dir dein Feedback in Ruhe an und starte dann die nächste Stufe.</p>
-            
-            <div id="levelup-motivation" class="mb-4 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 font-semibold text-sm sm:text-base"></div>
-            <div id="levelup-personal" class="hidden mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-semibold text-xs sm:text-sm"></div>
-            <div id="levelup-badges" class="mb-4 flex flex-wrap justify-center gap-2"></div>
-            <div id="levelup-compare" class="mb-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
-                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
-                    <div class="text-xs font-bold uppercase text-slate-400 mb-1">⏱️ Geschwindigkeit</div>
-                    <div class="text-sm font-bold text-slate-800" id="cmp-speed">-</div>
+        <!-- 3. LEVEL-UP / ABSCHLUSS VIEW -->
+        <section id="view-levelup" class="hidden max-w-lg mx-auto bg-white rounded-3xl shadow-xl border border-slate-200 p-6 sm:p-8 text-center mt-4">
+            <div class="text-5xl mb-3">🎉</div>
+            <h2 id="levelup-title" class="text-2xl font-extrabold text-slate-900 mb-2">Stufe geschafft!</h2>
+            <p id="levelup-stats" class="text-sm text-slate-600 mb-4"></p>
+
+            <!-- Eigener Rekord -->
+            <div id="levelup-record" class="hidden mb-4 px-4 py-2.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-bold"></div>
+
+            <!-- Badges -->
+            <div id="levelup-badges" class="flex flex-wrap justify-center gap-2 mb-5"></div>
+
+            <!-- Gemeinsames Klassen-Ziel (2.000 XP) -->
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 mb-6 text-left">
+                <div class="flex justify-between text-xs font-extrabold text-slate-700 mb-1.5">
+                    <span>🏆 Gemeinsames Ziel</span>
+                    <span id="goal-xp-text">0 / 2.000 XP</span>
                 </div>
-                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
-                    <div class="text-xs font-bold uppercase text-slate-400 mb-1">🎯 Genauigkeit</div>
-                    <div class="text-sm font-bold text-slate-800" id="cmp-accuracy">-</div>
-                </div>
-            </div>
-            <!-- Gemeinsames Klassen-Ziel -->
-            <div class="mb-5 p-4 rounded-2xl bg-indigo-50 border border-indigo-200 text-left">
-                <div class="flex justify-between items-center text-xs font-bold text-indigo-900 mb-1.5">
-                    <span>🤝 Gemeinsames Ziel</span>
-                    <span id="class-goal-text">0 / 2000 XP</span>
-                </div>
-                <div class="w-full bg-indigo-200 rounded-full h-2.5 overflow-hidden">
-                    <div id="class-goal-bar" class="bg-indigo-600 h-2.5 rounded-full transition-all duration-700" style="width: 0%"></div>
+                <div class="w-full bg-slate-200 rounded-full h-3 overflow-hidden">
+                    <div id="goal-xp-bar" class="bg-amber-500 h-3 rounded-full transition-all duration-500" style="width: 0%"></div>
                 </div>
             </div>
 
-            <button type="button" id="btn-next-level" onclick="proceedToNextLevel()"
-                    class="w-full sm:w-auto px-8 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-lg shadow-indigo-200 transition active:scale-95">
+            <button id="btn-next-level" onclick="proceedToNextLevel()" class="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold rounded-2xl shadow-lg transition active:scale-95">
                 Weiter zur nächsten Stufe →
             </button>
-        </div>
+        </section>
 
-        <!-- 3. ERGEBNIS-ANSICHT -->
-        <div id="view-result" class="hidden p-8 sm:p-10 text-center fade-in">
-            <div class="text-6xl mb-4">🏆</div>
-            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-2">Großartig geschafft!</h2>
-            <p class="text-slate-600 mb-6">Du hast alle 5 Stufen inklusive Wiederholungen abgeschlossen.</p>
-            <div class="grid grid-cols-3 gap-3 mb-8">
-                <div class="bg-indigo-50 p-4 rounded-2xl border border-indigo-100">
-                    <div class="text-2xl font-extrabold text-indigo-600" id="res-xp">0</div>
-                    <div class="text-xs font-semibold text-indigo-800 mt-1">XP Punkte</div>
-                </div>
-                <div class="bg-emerald-50 p-4 rounded-2xl border border-emerald-100">
-                    <div class="text-2xl font-extrabold text-emerald-600" id="res-first-try">0%</div>
-                    <div class="text-xs font-semibold text-emerald-800 mt-1">Sofort richtig</div>
-                </div>
-                <div class="bg-amber-50 p-4 rounded-2xl border border-amber-100">
-                    <div class="text-2xl font-extrabold text-amber-600" id="res-level">Lvl 1</div>
-                    <div class="text-xs font-semibold text-amber-800 mt-1">Erreicht</div>
-                </div>
+        <!-- 4. LEHRER-LOGIN MODAL -->
+        <section id="view-teacher-login" class="hidden max-w-sm mx-auto bg-white rounded-3xl shadow-xl border border-slate-200 p-6 mt-6">
+            <h2 class="text-xl font-extrabold text-slate-900 mb-2">Lehrer-Bereich</h2>
+            <p class="text-xs text-slate-500 mb-4">Bitte Passwort eingeben (Standard: <code class="bg-slate-100 px-1 rounded">mathe2026</code>).</p>
+            <input type="password" id="teacher-pw" placeholder="Passwort" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 mb-3 focus:outline-none focus:ring-2 focus:ring-indigo-500" onkeydown="if(event.key==='Enter') checkTeacherLogin()">
+            <div id="teacher-pw-error" class="hidden text-xs font-bold text-rose-600 mb-3">Falsches Passwort.</div>
+            <div class="flex gap-2">
+                <button onclick="showView('view-login')" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm">Zurück</button>
+                <button onclick="checkTeacherLogin()" class="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-sm">Anmelden</button>
             </div>
-            <button onclick="resetToLogin()" class="px-8 py-3.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl shadow-lg transition active:scale-95">
-                Zurück zur Startseite
-            </button>
-        </div>
+        </section>
 
-        <!-- 4. LEHRER-DASHBOARD -->
-        <div id="view-teacher" class="hidden p-6 sm:p-8 fade-in">
+        <!-- 5. LEHRER-DASHBOARD -->
+        <section id="view-teacher" class="hidden bg-white rounded-3xl shadow-xl border border-slate-200 p-5 sm:p-7">
             <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
                 <div>
-                    <h2 class="text-2xl font-extrabold text-slate-900">Lehrer-Dashboard</h2>
-                    <p class="text-xs text-slate-500">Alle gespeicherten Schülerergebnisse (Supabase Cloud-Datenbank)</p>
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Lehrer-Übersicht</h2>
+                    <p class="text-xs text-slate-500">Leistungen, Filter und häufigste Stolpersteine</p>
                 </div>
-                <div class="flex flex-wrap gap-2">
-                    <button onclick="exportTeacherCSV()" class="px-3.5 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold rounded-xl border border-emerald-200 transition">
-                        CSV exportieren
-                    </button>
-                    <button onclick="window.print()" class="px-3.5 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold rounded-xl border border-indigo-200 transition">
-                        Drucken
-                    </button>
-                    <button onclick="clearOldTeacherData()" class="px-3.5 py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold rounded-xl border border-amber-200 transition">
-                        &gt;30 Tage löschen
-                    </button>
-                    <button onclick="clearTeacherData()" class="px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold rounded-xl border border-rose-200 transition">
-                        Alle löschen
-                    </button>
-                    <button onclick="resetToLogin()" class="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl transition">
-                        Abmelden
-                    </button>
+                <div class="no-print flex flex-wrap gap-2">
+                    <button onclick="exportTeacherCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">CSV-Export</button>
+                    <button onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Drucken</button>
+                    <button onclick="cleanupOldResults()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold">&gt; 30 Tage löschen</button>
+                    <button onclick="showView('view-login')" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Schließen</button>
                 </div>
             </div>
 
-            <!-- KPI-Übersichtskarten -->
+            <!-- KPI-Karten -->
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
-                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5">
-                    <div class="text-xs font-semibold text-slate-500">Durchgänge</div>
-                    <div class="text-xl font-extrabold text-slate-900 mt-0.5" id="kpi-count">0</div>
+                <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+                    <div class="text-[11px] font-bold uppercase text-slate-500">Durchgänge</div>
+                    <div id="kpi-count" class="text-2xl font-extrabold text-slate-900 mt-0.5">0</div>
                 </div>
-                <div class="bg-indigo-50 border border-indigo-100 rounded-2xl p-3.5">
-                    <div class="text-xs font-semibold text-indigo-700">Ø Trefferquote</div>
-                    <div class="text-xl font-extrabold text-indigo-700 mt-0.5" id="kpi-avg">0%</div>
+                <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200">
+                    <div class="text-[11px] font-bold uppercase text-emerald-700">Ø Trefferquote</div>
+                    <div id="kpi-avg" class="text-2xl font-extrabold text-emerald-800 mt-0.5">0%</div>
                 </div>
-                <div class="bg-amber-50 border border-amber-100 rounded-2xl p-3.5">
-                    <div class="text-xs font-semibold text-amber-800">Gesamt-XP</div>
-                    <div class="text-xl font-extrabold text-amber-700 mt-0.5" id="kpi-xp">0</div>
+                <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200">
+                    <div class="text-[11px] font-bold uppercase text-amber-700">Gesamt-XP</div>
+                    <div id="kpi-xp" class="text-2xl font-extrabold text-amber-800 mt-0.5">0</div>
                 </div>
-                <div class="bg-rose-50 border border-rose-100 rounded-2xl p-3.5">
-                    <div class="text-xs font-semibold text-rose-700">Förderbedarf (&lt;50%)</div>
-                    <div class="text-xl font-extrabold text-rose-700 mt-0.5" id="kpi-low">0</div>
+                <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200">
+                    <div class="text-[11px] font-bold uppercase text-rose-700">Förderbedarf (&lt;50%)</div>
+                    <div id="kpi-low" class="text-2xl font-extrabold text-rose-800 mt-0.5">0</div>
                 </div>
             </div>
 
             <!-- Filter & Suche -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-4">
+            <div class="no-print grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-4">
                 <input type="text" id="teacher-search" oninput="applyTeacherFilters()" placeholder="Vorname suchen..." class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
                 <select id="teacher-filter-level" onchange="applyTeacherFilters()" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
                     <option value="">Alle Stufen</option>
@@ -348,985 +257,752 @@
                 </select>
             </div>
 
+            <!-- Themen-Fehler-Analyse -->
+            <div id="teacher-topic-analysis" class="hidden mb-5 p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-3">📊 Häufigste Stolpersteine (Fehler nach Thema)</div>
+                <div id="teacher-topic-bars" class="space-y-2"></div>
+            </div>
+
+            <!-- Tabelle -->
             <div class="overflow-x-auto rounded-2xl border border-slate-200">
-                <table class="w-full text-left border-collapse text-sm">
-                    <thead class="bg-slate-100 text-slate-600 text-xs uppercase">
+                <table class="w-full text-sm text-left">
+                    <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
                         <tr>
-                            <th class="p-3">Datum</th>
-                            <th class="p-3">Vorname</th>
-                            <th class="p-3">Stufe</th>
-                            <th class="p-3">Richtig (1. Versuch)</th>
-                            <th class="p-3">XP</th>
+                            <th class="px-4 py-3 font-bold">Vorname</th>
+                            <th class="px-4 py-3 font-bold">Stufe</th>
+                            <th class="px-4 py-3 font-bold">Richtig (1. Versuch)</th>
+                            <th class="px-4 py-3 font-bold">XP</th>
+                            <th class="px-4 py-3 font-bold">Datum</th>
                         </tr>
                     </thead>
                     <tbody id="teacher-table-body" class="divide-y divide-slate-100"></tbody>
                 </table>
             </div>
-        </div>
-
-    </div>
+        </section>
+    </main>
 
     <script>
-        const SUPABASE_URL = "https://chkqzimsksowdttmlrga.supabase.co";
-        const SUPABASE_KEY = "sb_publishable_Ok_OybB4daDWdfUqQ6Apsw_nbqL5bR-";
-        const supabaseClient = (window.supabase && SUPABASE_URL.startsWith("http") && SUPABASE_KEY.startsWith("sb_"))
+        // Optional: Supabase hier eintragen (sonst läuft alles automatisch über localStorage)
+        const SUPABASE_URL = "";
+        const SUPABASE_KEY = "";
+        const supabaseClient = (SUPABASE_URL && SUPABASE_KEY && window.supabase)
             ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
             : null;
 
-        const allQuestions = [
-            // --- STUFE 2 ---
-            {
-                level: 2, topic: "3.4 Terme addieren/subtrahieren", ref: "Nr. 198c",
-                text: "Löse die Klammer auf und vereinfache:",
-                expr: "12 - (x + 4)",
-                answer: ["8-x", "-x+8"],
-                steps: [
-                    "Vor der Klammer steht ein Minus – alle Vorzeichen in der Klammer drehen sich um.",
-                    "12 - x - 4",
-                    "Zahlen zusammenfassen: 12 - 4 = 8 → Ergebnis: 8 - x."
-                ]
-            },
-            {
-                level: 2, topic: "3.4 Terme addieren/subtrahieren", ref: "Nr. 198f",
-                text: "Löse die Klammer auf und vereinfache:",
-                expr: "12 - (-x + 4)",
-                answer: ["8+x", "x+8"],
-                steps: [
-                    "Minus vor der Klammer dreht alle Vorzeichen um: aus -x wird +x, aus +4 wird -4.",
-                    "12 + x - 4",
-                    "Ergebnis: 8 + x."
-                ]
-            },
-            {
-                level: 2, topic: "3.5 Terme multiplizieren", ref: "Nr. 213a",
-                text: "Multipliziere aus (achte auf Potenzen):",
-                expr: "x · (2x + 3)",
-                answer: ["2x^2+3x", "2x²+3x"],
-                steps: ["x · 2x = 2x²", "x · 3 = 3x", "Ergebnis: 2x^2 + 3x."]
-            },
-            {
-                level: 2, topic: "3.5 Terme multiplizieren", ref: "Nr. 219d",
-                text: "Hebe den größten gemeinsamen Faktor heraus:",
-                expr: "10 + 5x",
-                answer: ["5(2+x)", "5*(2+x)", "5(x+2)", "5*(x+2)"],
-                steps: ["Beide Summanden sind durch 5 teilbar.", "10 : 5 = 2 und 5x : 5 = x.", "Ergebnis: 5(2 + x)."]
-            },
-            {
-                level: 2, topic: "3.6 Binomische Formeln", ref: "Nr. 225c",
-                text: "Wende die 1. binomische Formel an:",
-                expr: "(a + 2)²",
-                answer: ["a^2+4a+4", "a²+4a+4"],
-                steps: ["Formel: (a + b)² = a² + 2ab + b²", "a² + 2 · a · 2 + 2²", "Ergebnis: a^2 + 4a + 4."]
-            },
-            {
-                level: 2, topic: "3.6 Binomische Formeln", ref: "Nr. 226c",
-                text: "Wende die 2. binomische Formel an:",
-                expr: "(x - 4)²",
-                answer: ["x^2-8x+16", "x²-8x+16"],
-                steps: ["Formel: (a - b)² = a² - 2ab + b²", "x² - 2 · x · 4 + 4²", "Ergebnis: x^2 - 8x + 16."]
-            },
-            {
-                level: 2, topic: "3.6 Binomische Formeln", ref: "Nr. 227b",
-                text: "Wende die 3. binomische Formel an:",
-                expr: "(m + 2)(m - 2)",
-                answer: ["m^2-4", "m²-4"],
-                steps: ["Formel: (a + b)(a - b) = a² - b²", "m² - 2² = m^2 - 4."]
-            },
-            {
-                level: 2, type: "mc", topic: "3.3 Terme & Geometrie", ref: "",
-                text: "Was beschreibt der folgende Term?",
-                expr: `<div class="flex flex-col items-center gap-3">
-                    <svg width="190" height="120" viewBox="0 0 190 120" class="mx-auto">
-                        <rect x="25" y="20" width="130" height="68" fill="#d8b4fe" stroke="#a855f7" stroke-width="4" rx="2"/>
-                        <text x="90" y="108" text-anchor="middle" font-size="14" font-family="Inter, sans-serif" fill="#334155">a</text>
-                        <text x="168" y="60" text-anchor="middle" font-size="14" font-family="Inter, sans-serif" fill="#334155">b</text>
-                    </svg>
-                    <div class="text-xl font-bold math-font">2 · (a + b)</div>
-                </div>`,
-                options: ["Flächeninhalt eines Kreises", "Umfang eines Rechtecks", "Umfang eines Dreiecks"],
-                answer: ["Umfang eines Rechtecks"],
-                steps: ["Ein Rechteck hat zwei Seiten der Länge a und zwei Seiten der Länge b.", "Der Umfang ist 2 · a + 2 · b = 2 · (a + b)."]
-            },
-            {
-                level: 2, type: "match", topic: "3.3 Zahlen & Beschreibungen", ref: "",
-                text: "Ordne die Zahlen den richtigen Beschreibungen zu.",
-                expr: "Finde alle 5 richtigen Paare!",
-                pairs: [
-                    { left: "x ist eine Dezimalzahl.", right: "3,7" },
-                    { left: "x ist ein gemeinsamer Teiler von 16 und 24.", right: "4" },
-                    { left: "x ist ein ganzzahliges Vielfaches von 3.", right: "33" },
-                    { left: "x ist eine Primzahl.", right: "19" },
-                    { left: "x ist ein Viertel von 40.", right: "10" }
-                ],
-                answer: ["Alle Paare richtig zugeordnet"],
-                steps: ["3,7 hat ein Komma → Dezimalzahl.", "16 : 4 = 4 und 24 : 4 = 6 → 4.", "33 : 3 = 11 → Vielfaches von 3.", "19 → Primzahl.", "40 : 4 = 10 → ein Viertel."]
-            },
-            // --- STUFE 3 ---
-            {
-                level: 3, type: "match", topic: "3.3 Terme zuordnen", ref: "",
-                text: "Ordne jedem Satz den richtigen Term zu.",
-                expr: "Finde alle 4 richtigen Paare!",
-                pairs: [
-                    { left: "Alva isst halb so viele Bonbons wie Lara.", right: "x : 2" },
-                    { left: "Fabian ist doppelt so alt wie Jennifer.", right: "2 · x" },
-                    { left: "Kathrin hat 3 Schildkröten und dreimal so viele Katzen.", right: "3 + 3 · 3" },
-                    { left: "Claudia ist dreimal so alt wie Erik und Dennis zusammen.", right: "3 · (x + y)" }
-                ],
-                answer: ["Alle Paare richtig zugeordnet"],
-                steps: ["„halb so viele“ → x : 2.", "„doppelt so alt“ → 2 · x.", "3 + dreimal 3 → 3 + 3 · 3.", "Summe mal 3 → 3 · (x + y)."]
-            },
-            {
-                level: 3, topic: "3.5 Terme multiplizieren", ref: "Nr. 215a",
-                text: "Multipliziere die beiden Klammern aus und fasse zusammen:",
-                expr: "(x + 3) · (x + 2)",
-                answer: ["x^2+5x+6", "x²+5x+6"],
-                steps: ["x² + 2x + 3x + 6", "2x + 3x = 5x", "Ergebnis: x^2 + 5x + 6."]
-            },
-            {
-                level: 3, topic: "3.6 Binomische Formeln", ref: "Nr. 232a",
-                text: "Welches Binom wurde hier quadriert? (z. B. (a+b)^2)",
-                expr: "49a² + 14ab + b²",
-                answer: ["(7a+b)^2", "(7a+b)²", "(b+7a)^2"],
-                steps: ["Wurzel aus 49a² ist 7a.", "Wurzel aus b² ist b.", "Mittelterm: 2 · 7a · b = 14ab.", "Ergebnis: (7a + b)^2."]
-            },
-            {
-                level: 3, topic: "3.6 Binomische Formeln", ref: "Nr. 233a",
-                text: "Vereinfache den Term so weit wie möglich:",
-                expr: "(x + y)² + (x - y)²",
-                answer: ["2x^2+2y^2", "2x²+2y²"],
-                steps: ["x² + 2xy + y² + x² - 2xy + y²", "+2xy und -2xy fallen weg → 2x^2 + 2y^2."]
-            },
-            {
-                level: 3, topic: "3.6 Binomische Formeln", ref: "Nr. 236g",
-                text: "Berechne mit Hilfe der binomischen Formel:",
-                expr: `(5 - <span class="frac"><span class="num">x</span><span class="den">2</span></span>)²`,
-                answer: ["25-5x+x^2/4", "25-5x+1/4x^2"],
-                steps: ["5² - 2 · 5 · (x/2) + (x/2)²", "Ergebnis: 25 - 5x + x^2/4."]
-            },
-            // --- STUFE 4 ---
-            {
-                level: 4, topic: "Terme vereinfachen", ref: "",
-                text: "Löse die Klammern auf und fasse so weit wie möglich zusammen:",
-                expr: "5a - (2a - 3b) + 4b",
-                answer: ["3a+7b", "7b+3a"],
-                steps: ["5a - 2a + 3b + 4b", "Ergebnis: 3a + 7b."]
-            },
-            {
-                level: 4, topic: "Terme vereinfachen", ref: "",
-                text: "Multipliziere aus und vereinfache:",
-                expr: "3(2x + 4) - 2(x - 5)",
-                answer: ["4x+22", "22+4x"],
-                steps: ["6x + 12 - 2x + 10", "Ergebnis: 4x + 22."]
-            },
-            {
-                level: 4, topic: "Terme vereinfachen", ref: "",
-                text: "Vereinfache den Term (achte auf die Potenzen):",
-                expr: "4x² - 3x + 2x² + 7x - 5",
-                answer: ["6x^2+4x-5", "6x²+4x-5"],
-                steps: ["(4x² + 2x²) + (-3x + 7x) - 5", "Ergebnis: 6x^2 + 4x - 5."]
-            },
-            {
-                level: 4, topic: "Terme vereinfachen", ref: "",
-                text: "Multipliziere aus und fasse zusammen:",
-                expr: "2x(3x - 1) - 4x² + 5x",
-                answer: ["2x^2+3x", "2x²+3x"],
-                steps: ["6x² - 2x - 4x² + 5x", "Ergebnis: 2x^2 + 3x."]
-            },
-            {
-                level: 4, topic: "Terme vereinfachen", ref: "",
-                text: "Löse die Klammern von innen nach außen auf:",
-                expr: "8x - [2x + (3x - 4)]",
-                answer: ["3x+4", "4+3x"],
-                steps: ["8x - [5x - 4]", "8x - 5x + 4 = 3x + 4."]
-            },
-            // --- STUFE 5 ---
-            {
-                level: 5, topic: "Meister: Doppelklammern", ref: "",
-                text: "Multipliziere aus und fasse zusammen:",
-                expr: "(2x + 3)(x - 4) + 5x",
-                answer: ["2x^2-12", "2x²-12"],
-                steps: ["2x² - 5x - 12 + 5x", "Ergebnis: 2x^2 - 12."]
-            },
-            {
-                level: 5, topic: "Meister: Binome kombinieren", ref: "",
-                text: "Vereinfache den Term so weit wie möglich:",
-                expr: "(3x - 2)² - (x + 2)(x - 2)",
-                answer: ["8x^2-12x+8", "8x²-12x+8"],
-                steps: ["9x² - 12x + 4 - (x² - 4)", "Ergebnis: 8x^2 - 12x + 8."]
-            },
-            {
-                level: 5, topic: "Meister: Brüche vereinfachen", ref: "",
-                text: "Fasse die Bruchterme zusammen:",
-                expr: `<span class="frac"><span class="num">x</span><span class="den">2</span></span> + <span class="frac"><span class="num">x</span><span class="den">4</span></span> - <span class="frac"><span class="num">x</span><span class="den">4</span></span>`,
-                answer: ["x/2", "1/2x", "0,5x", "0.5x"],
-                steps: ["+ x/4 und - x/4 heben sich auf.", "Ergebnis: x/2."]
-            },
-            {
-                level: 5, topic: "Meister: Verschachtelte Klammern", ref: "",
-                text: "Löse alle Klammern auf und vereinfache:",
-                expr: "10a - {4a - [2a - (a + 3)]}",
-                answer: ["7a-3", "-3+7a"],
-                steps: ["10a - {4a - [a - 3]}", "10a - {3a + 3}", "Ergebnis: 7a - 3."]
-            },
-            {
-                level: 5, topic: "Meister: Herausheben", ref: "",
-                text: "Hebe den größten gemeinsamen Faktor heraus:",
-                expr: "12x³ - 8x² + 4x",
-                answer: ["4x(3x^2-2x+1)", "4x*(3x^2-2x+1)", "4x(3x²-2x+1)"],
-                steps: ["Gemeinsamer Faktor ist 4x.", "Ergebnis: 4x(3x^2 - 2x + 1)."]
-            }
-        ];
+        let soundEnabled = true;
+        let audioCtx = null;
 
-        // --- ZUSTAND ---
-        let selectedLevel = 1;
         let studentName = "";
         let studentClass = "Allgemein";
+        let selectedLevel = 1;
+        let totalXP = 0;
+        let streak = 0;
+
         let queue = [];
         let retryQueue = [];
-        let currentQuestion = null;
-        let attempts = 0;
         let isRetryRound = false;
-        let xp = 0;
-        let streak = 0;
         let totalInitialQuestions = 0;
         let firstTryCorrect = 0;
         let solvedCount = 0;
+        let currentQuestion = null;
+        let attempts = 0;
+        let hintIndex = 0;
+        let builderSelection = [];
+        let matchState = {};
+
         let levelStartTime = Date.now();
         let totalErrorsInLevel = 0;
+        let topicErrorsInLevel = {};
         let lastLevelErrors = null;
         let lastLevelTime = null;
-        let selectedBlocks = [];
-        let matchSelectedLeft = null;
-        let matchedPairsCount = 0;
-        let soundEnabled = true;
-        let hintUsedForCurrent = false;
         let teacherAllRows = [];
-        let teacherFilteredRows = [];
+
+        function randInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
 
         function playTone(type) {
             if (!soundEnabled) return;
             try {
-                const ctx = new (window.AudioContext || window.webkitAudioContext)();
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
                 osc.connect(gain);
-                gain.connect(ctx.destination);
+                gain.connect(audioCtx.destination);
+                const now = audioCtx.currentTime;
                 if (type === 'ok') {
-                    osc.frequency.setValueAtTime(523.25, ctx.currentTime);
-                    osc.frequency.setValueAtTime(659.25, ctx.currentTime + 0.08);
-                    gain.gain.setValueAtTime(0.08, ctx.currentTime);
-                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
-                    osc.start();
-                    osc.stop(ctx.currentTime + 0.25);
-                } else {
-                    osc.frequency.setValueAtTime(220, ctx.currentTime);
-                    gain.gain.setValueAtTime(0.08, ctx.currentTime);
-                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2);
-                    osc.start();
-                    osc.stop(ctx.currentTime + 0.2);
+                    osc.frequency.setValueAtTime(523.25, now);
+                    osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.12);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+                    osc.start(now); osc.stop(now + 0.2);
+                } else if (type === 'err') {
+                    osc.frequency.setValueAtTime(220, now);
+                    osc.frequency.exponentialRampToValueAtTime(160, now + 0.16);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+                    osc.start(now); osc.stop(now + 0.2);
+                } else if (type === 'lvl') {
+                    osc.frequency.setValueAtTime(523.25, now);
+                    osc.frequency.setValueAtTime(659.25, now + 0.1);
+                    osc.frequency.setValueAtTime(783.99, now + 0.2);
+                    gain.gain.setValueAtTime(0.14, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+                    osc.start(now); osc.stop(now + 0.45);
                 }
             } catch (e) {}
         }
 
         function toggleSound() {
             soundEnabled = !soundEnabled;
-            const btn = document.getElementById('btn-sound');
-            if (btn) btn.textContent = soundEnabled ? '🔊' : '🔇';
+            document.getElementById('sound-toggle').textContent = soundEnabled ? '🔊' : '🔇';
         }
 
-        function buyHint() {
-            if (hintUsedForCurrent || !currentQuestion) return;
-            const box = document.getElementById('hint-joker-box');
-            if (xp < 20) {
-                box.textContent = "Du brauchst mindestens 20 XP für einen Tipp!";
-                box.classList.remove('hidden');
-                return;
-            }
-            xp -= 20;
-            hintUsedForCurrent = true;
-            updateStatsUI();
-            saveProgress();
-            const firstStep = (currentQuestion.steps && currentQuestion.steps[0]) ? currentQuestion.steps[0] : "Überlege dir den ersten Rechenschritt!";
-            box.textContent = `💡 Erster Schritt: ${firstStep}`;
-            box.classList.remove('hidden');
-            document.getElementById('btn-hint-joker').classList.add('hidden');
+        function showView(id) {
+            ['view-login', 'view-game', 'view-levelup', 'view-teacher-login', 'view-teacher'].forEach(v => {
+                document.getElementById(v).classList.add('hidden');
+            });
+            document.getElementById(id).classList.remove('hidden');
         }
 
-        function randInt(min, max) {
-            return Math.floor(Math.random() * (max - min + 1)) + min;
+        function normalize(str) {
+            return String(str || '')
+                .toLowerCase()
+                .replace(/\s+/g, '')
+                .replace(/·/g, '*')
+                .replace(/:/g, '/')
+                .replace(/²/g, '^2')
+                .replace(/³/g, '^3')
+                .replace(/⁴/g, '^4')
+                .replace(/,/g, '.');
         }
 
-        // Zufallsgenerator für Stufe 1 (startet IMMER mit Kapitel 3.3 in variierenden Formaten)
+        // --- AUFGABEN-GENERATOREN ---
         function generateLevel1Questions() {
             const level33 = [];
-            const otherQuestions = [];
-            const vars = ["a", "b", "m", "n", "x", "y"];
-            const pickVar = () => vars[randInt(0, vars.length - 1)];
+            const vars = ["a", "b", "x", "y", "m", "n"];
+            const pick = () => vars[randInt(0, vars.length - 1)];
 
-            const sideVar = ["a", "s", "x"][randInt(0, 2)];
+            // 1. 3.3 Geometrie MC (SVG)
+            const v1 = pick();
             level33.push({
-                level: 1, type: "mc", topic: "3.3 Terme & Geometrie", ref: "",
-                text: "Was beschreibt der folgende Term?",
-                expr: `<div class="flex flex-col items-center gap-3">
-                    <svg width="150" height="140" viewBox="0 0 150 140" class="mx-auto">
-                        <rect x="35" y="25" width="80" height="80" fill="#fed7cc" stroke="#fb7185" stroke-width="4" rx="2"/>
-                        <text x="75" y="18" text-anchor="middle" font-size="14" font-family="Inter, sans-serif" fill="#334155">${sideVar}</text>
-                        <text x="75" y="124" text-anchor="middle" font-size="14" font-family="Inter, sans-serif" fill="#334155">${sideVar}</text>
-                        <text x="20" y="70" text-anchor="middle" font-size="14" font-family="Inter, sans-serif" fill="#334155">${sideVar}</text>
-                        <text x="130" y="70" text-anchor="middle" font-size="14" font-family="Inter, sans-serif" fill="#334155">${sideVar}</text>
-                    </svg>
-                    <div class="text-xl font-bold math-font">4 · ${sideVar}</div>
-                </div>`,
-                options: ["Umfang eines Quadrates", "Umfang eines Dreiecks", "Umfang eines Kreises"],
-                answer: ["Umfang eines Quadrates"],
-                steps: [`Ein Quadrat hat 4 gleich lange Seiten mit der Länge ${sideVar}.`, `Der Umfang ist 4 · ${sideVar}.`]
+                level: 1, topic: "3.3 Terme & Variable", type: "mc",
+                text: `Wie lautet der Term für den Umfang dieses Quadrats mit der Seitenlänge ${v1}?`,
+                svg: `<svg width="110" height="110" viewBox="0 0 110 110"><rect x="20" y="20" width="70" height="70" rx="8" fill="#e0e7ff" stroke="#4f46e5" stroke-width="3"/><text x="55" y="14" text-anchor="middle" font-size="14" font-weight="bold" fill="#312e81">${v1}</text><text x="100" y="60" text-anchor="middle" font-size="14" font-weight="bold" fill="#312e81">${v1}</text></svg>`,
+                options: [`4 · ${v1}`, `${v1}²`, `2 · ${v1}`, `${v1} + 4`],
+                answer: [`4*${v1}`, `4${v1}`],
+                steps: ["Ein Quadrat hat 4 gleich lange Seiten.", `Der Umfang ist ${v1} + ${v1} + ${v1} + ${v1} = 4 · ${v1}.`]
             });
 
-            const totalItems = randInt(3, 6) * 4;
-            const kids = randInt(2, 5);
+            // 2. 3.3 Term-Baukasten
+            const total = randInt(12, 30);
+            const kids = randInt(2, 6);
             level33.push({
-                level: 1, type: "blocks", topic: "3.3 Terme bilden", ref: "",
-                text: "Bilde den Term zu diesem Satz:",
-                expr: `${totalItems} Schokoladentafeln werden an ${kids} Kinder verteilt.`,
-                blocks: [String(totalItems), ":", String(kids), "+", "-", "·"],
-                answer: [`${totalItems}:${kids}`],
-                steps: ["„verteilt an“ bedeutet eine Division (:).", `${totalItems} : ${kids}.`]
+                level: 1, topic: "3.3 Terme & Variable", type: "builder",
+                text: `Stelle den Term auf: ${total} Schokoladentafeln werden gleichmäßig an ${kids} Kinder verteilt.`,
+                blocks: [String(total), "·", ":", "+", "-", String(kids), "x"],
+                answer: [`${total}/${kids}`, `${total}:${kids}`],
+                steps: ["„Gleichmäßig verteilen“ bedeutet dividieren (:).", `Term: ${total} : ${kids}.`]
             });
 
-            const v1 = pickVar(), c1 = randInt(2, 6), b1 = randInt(2, 5), a1 = randInt(1, 9);
-            const op1 = Math.random() < 0.5 ? "-" : "+";
-            const ans1 = op1 === "-" ? c1 : -c1;
+            // 3. 3.3 Bruchnenner-Ausschluss
+            const numV = pick();
+            const denC = randInt(2, 5);
             level33.push({
-                level: 1, topic: "3.3 Terme", ref: "",
-                text: `Welche Zahl darf bei diesem Term für ${v1} NICHT eingesetzt werden? (Gib nur die Zahl ein)`,
-                expr: `<span class="frac"><span class="num">${a1}</span><span class="den">${b1}${v1} ${op1} ${b1 * c1}</span></span>`,
-                answer: [String(ans1)],
-                steps: ["Der Nenner darf nicht 0 sein.", `${b1}${v1} ${op1} ${b1 * c1} = 0`, `${v1} = ${ans1}.`]
+                level: 1, topic: "3.3 Terme & Variable", type: "input",
+                text: "Welche Zahl darf für x NICHT eingesetzt werden?",
+                expr: `${numV} / (x - ${denC})`,
+                answer: [String(denC), `x=${denC}`],
+                steps: ["Der Nenner eines Bruches darf niemals 0 sein.", `x - ${denC} = 0  →  x = ${denC}.`]
             });
 
-            const v3 = pickVar(), m3 = randInt(2, 6), s3 = randInt(1, 6);
-            const op3 = Math.random() < 0.5 ? "-" : "+";
-            const x3 = randInt(s3 + 2, s3 + 9);
-            const inner3 = op3 === "-" ? (x3 - s3) : (x3 + s3);
+            // 4. 3.3 Einsetzen
+            const m = randInt(2, 5), xVal = randInt(3, 8), s = randInt(1, 4);
             level33.push({
-                level: 1, topic: "3.3 Terme", ref: "",
-                text: `Setze für ${v3} = ${x3} ein und berechne den Wert des Terms:`,
-                expr: `${m3} · (${v3} ${op3} ${s3})`,
-                answer: [String(m3 * inner3)],
-                steps: [`${m3} · (${x3} ${op3} ${s3})`, `Zuerst Klammer: ${inner3}`, `${m3} · ${inner3} = ${m3 * inner3}.`]
+                level: 1, topic: "3.3 Terme & Variable", type: "input",
+                text: `Berechne den Wert des Terms für x = ${xVal}:`,
+                expr: `${m} · (x + ${s})`,
+                answer: [String(m * (xVal + s))],
+                steps: [`Setze x = ${xVal} ein: ${m} · (${xVal} + ${s}).`, `${m} · ${xVal + s} = ${m * (xVal + s)}.`]
             });
 
-            const v4 = pickVar(), exp4 = randInt(2, 3), sup4 = exp4 === 2 ? "²" : "³";
-            const k4a = randInt(2, 5), k4b = randInt(1, 4);
-            const op4 = Math.random() < 0.5 ? "+" : "-";
-            const res4 = op4 === "+" ? (k4a + k4b) : (k4a - k4b);
-            otherQuestions.push({
-                level: 1, topic: "3.4 Terme addieren/subtrahieren", ref: "",
-                text: "Vereinfache den Term:",
-                expr: `${k4a}${v4}${sup4} ${op4} ${k4b === 1 ? "" : k4b}${v4}${sup4}`,
-                answer: [
-                    res4 === 1 ? `${v4}^${exp4}` : res4 === -1 ? `-${v4}^${exp4}` : `${res4}${v4}^${exp4}`,
-                    res4 === 1 ? `${v4}${sup4}` : res4 === -1 ? `-${v4}${sup4}` : `${res4}${v4}${sup4}`
-                ],
-                steps: [`Koeffizienten zusammenrechnen: ${k4a} ${op4} ${k4b} = ${res4}.`, `Ergebnis: ${res4}${v4}^${exp4}.`]
+            // Danach gemischte Aufgaben aus 3.4 - 3.6
+            const vA = pick(), c1 = randInt(2, 6), c2 = randInt(2, 6);
+            const other = [
+                {
+                    level: 1, topic: "3.4 Terme addieren/subtrahieren", type: "input",
+                    text: "Fasse zusammen:",
+                    expr: `${c1}${vA} + ${c2}${vA}`,
+                    answer: [`${c1 + c2}${vA}`],
+                    steps: [`Addiere die Zahlen vor ${vA}: ${c1} + ${c2} = ${c1 + c2}.`, `Ergebnis: ${c1 + c2}${vA}.`]
+                },
+                {
+                    level: 1, topic: "3.5 Terme multiplizieren", type: "input",
+                    text: "Multipliziere aus:",
+                    expr: `${c1} · (${vA} + ${c2})`,
+                    answer: [`${c1}${vA}+${c1 * c2}`, `${c1 * c2}+${c1}${vA}`],
+                    steps: [`${c1} · ${vA} = ${c1}${vA}`, `${c1} · ${c2} = ${c1 * c2}`, `Ergebnis: ${c1}${vA} + ${c1 * c2}.`]
+                },
+                {
+                    level: 1, topic: "3.6 Binomische Formeln", type: "input",
+                    text: "Wende die 1. binomische Formel an:",
+                    expr: `(x + ${c1})²`,
+                    answer: [`x^2+${2 * c1}x+${c1 * c1}`, `x²+${2 * c1}x+${c1 * c1}`],
+                    steps: [`x² + 2 · x · ${c1} + ${c1}²`, `Ergebnis: x^2 + ${2 * c1}x + ${c1 * c1}.`]
+                }
+            ];
+
+            return [...level33, ...other];
+        }
+
+        function generateLevel2Questions() {
+            const qs = [];
+            const vars = ["a", "b", "x", "y", "m"];
+            const pick = () => vars[randInt(0, vars.length - 1)];
+
+            const a1 = randInt(8, 16), b1 = randInt(2, 6), v1 = pick();
+            qs.push({
+                level: 2, topic: "3.4 Terme addieren/subtrahieren", type: "input",
+                text: "Löse die Klammer auf und vereinfache:",
+                expr: `${a1} - (${v1} + ${b1})`,
+                answer: [`${a1 - b1}-${v1}`, `-${v1}+${a1 - b1}`],
+                steps: ["Vor der Klammer steht ein Minus – alle Vorzeichen drehen sich um.", `${a1} - ${v1} - ${b1} = ${a1 - b1} - ${v1}.`]
             });
 
-            const p5 = randInt(3, 8), q5 = randInt(1, p5 - 1), r5 = randInt(1, 5), sum5 = p5 - q5 + r5;
-            otherQuestions.push({
-                level: 1, topic: "3.4 Terme addieren/subtrahieren", ref: "",
-                text: "Vereinfache den Term:",
-                expr: `${p5}x + y - ${q5 === 1 ? "" : q5}x + ${r5 === 1 ? "" : r5}x`,
-                answer: [`${sum5}x+y`, `y+${sum5}x`],
-                steps: [`x-Terme: ${p5} - ${q5} + ${r5} = ${sum5}x`, `Ergebnis: ${sum5}x + y.`]
+            const k3 = randInt(2, 5), m3 = randInt(2, 6), v3 = pick();
+            qs.push({
+                level: 2, topic: "3.5 Terme multiplizieren", type: "input",
+                text: "Multipliziere aus (achte auf Potenzen):",
+                expr: `${v3} · (${k3}${v3} + ${m3})`,
+                answer: [`${k3}${v3}^2+${m3}${v3}`, `${k3}${v3}²+${m3}${v3}`],
+                steps: [`${v3} · ${k3}${v3} = ${k3}${v3}²`, `${v3} · ${m3} = ${m3}${v3}.`]
             });
 
-            const m6 = randInt(2, 9), n6 = randInt(2, 9), v6 = pickVar();
-            otherQuestions.push({
-                level: 1, topic: "3.5 Terme multiplizieren", ref: "",
-                text: "Multipliziere und ordne:",
-                expr: `${m6} · ${v6} · ${n6}`,
-                answer: [`${m6 * n6}${v6}`],
-                steps: [`${m6} · ${n6} = ${m6 * n6}`, `Ergebnis: ${m6 * n6}${v6}.`]
+            const v5 = pick(), b5 = randInt(2, 6);
+            qs.push({
+                level: 2, topic: "3.6 Binomische Formeln", type: "input",
+                text: "Wende die 2. binomische Formel an:",
+                expr: `(${v5} - ${b5})²`,
+                answer: [`${v5}^2-${2 * b5}${v5}+${b5 * b5}`, `${v5}²-${2 * b5}${v5}+${b5 * b5}`],
+                steps: [`${v5}² - 2 · ${v5} · ${b5} + ${b5}²`, `Ergebnis: ${v5}^2 - ${2 * b5}${v5} + ${b5 * b5}.`]
             });
 
-            const k7 = randInt(2, 8), op7 = Math.random() < 0.5 ? "+" : "-";
-            otherQuestions.push({
-                level: 1, topic: "3.5 Terme multiplizieren", ref: "",
-                text: "Multipliziere die Klammer aus:",
-                expr: `${k7} · (a ${op7} b)`,
-                answer: [`${k7}a${op7}${k7}b`],
-                steps: [`${k7} · a ${op7} ${k7} · b = ${k7}a ${op7} ${k7}b.`]
+            const v7 = pick(), b7 = randInt(2, 7);
+            qs.push({
+                level: 2, topic: "3.6 Binomische Formeln", type: "input",
+                text: "Wende die 3. binomische Formel an:",
+                expr: `(${v7} + ${b7})(${v7} - ${b7})`,
+                answer: [`${v7}^2-${b7 * b7}`, `${v7}²-${b7 * b7}`],
+                steps: [`Formel: (a + b)(a - b) = a² - b²`, `Ergebnis: ${v7}^2 - ${b7 * b7}.`]
             });
 
-            const v8 = pickVar(), k8 = randInt(1, 3), b8 = randInt(1, 6), op8 = Math.random() < 0.5 ? "+" : "-";
-            const aTerm8 = k8 === 1 ? v8 : `${k8}${v8}`;
-            const aSq8 = k8 * k8 === 1 ? `${v8}^2` : `${k8 * k8}${v8}^2`;
-            const mid = 2 * k8 * b8, b2 = b8 * b8;
-            otherQuestions.push({
-                level: 1, topic: "3.6 Binomische Formeln", ref: "",
-                text: `Wende die ${op8 === "+" ? "1." : "2."} binomische Formel an:`,
-                expr: `(${aTerm8} ${op8} ${b8})²`,
-                answer: [`${aSq8}${op8}${mid}${v8}+${b2}`, `${aSq8.replace('^2','²')}${op8}${mid}${v8}+${b2}`],
-                steps: [`Ergebnis: ${aSq8} ${op8} ${mid}${v8} + ${b2}.`]
-            });
-
-            for (let i = level33.length - 1; i > 0; i--) {
-                const j = Math.floor(Math.random() * (i + 1));
-                [level33[i], level33[j]] = [level33[j], level33[i]];
-            }
-            for (let i = otherQuestions.length - 1; i > 0; i--) {
-                const j = Math.floor(Math.random() * (i + 1));
-                [otherQuestions[i], otherQuestions[j]] = [otherQuestions[j], otherQuestions[i]];
-            }
-            return [...level33, ...otherQuestions];
+            return qs;
         }
 
-        function getProgressKey() {
-            return `mathe_progress_${studentClass.toLowerCase()}_${studentName.toLowerCase()}`;
+        function generateLevel3Questions() {
+            const p1 = randInt(1, 5), q1 = randInt(1, 5);
+            const k2 = randInt(2, 7);
+            const b4 = randInt(2, 4);
+            return [
+                {
+                    level: 3, topic: "3.5 Terme multiplizieren", type: "input",
+                    text: "Multipliziere die Klammern aus und fasse zusammen:",
+                    expr: `(x + ${p1}) · (x + ${q1})`,
+                    answer: [`x^2+${p1 + q1}x+${p1 * q1}`, `x²+${p1 + q1}x+${p1 * q1}`],
+                    steps: [`x² + ${q1}x + ${p1}x + ${p1 * q1}`, `Ergebnis: x^2 + ${p1 + q1}x + ${p1 * q1}.`]
+                },
+                {
+                    level: 3, topic: "3.6 Binomische Formeln", type: "input",
+                    text: "Welches Binom wurde hier quadriert? (z. B. (3a+b)^2)",
+                    expr: `${k2 * k2}a² + ${2 * k2}ab + b²`,
+                    answer: [`(${k2}a+b)^2`, `(${k2}a+b)²`, `(b+${k2}a)^2`],
+                    steps: [`Wurzel aus ${k2 * k2}a² ist ${k2}a.`, `Ergebnis: (${k2}a + b)^2.`]
+                },
+                {
+                    level: 3, topic: "3.6 Binomische Formeln", type: "input",
+                    text: "Vereinfache so weit wie möglich:",
+                    expr: `(x + ${b4})² - x²`,
+                    answer: [`${2 * b4}x+${b4 * b4}`, `${b4 * b4}+${2 * b4}x`],
+                    steps: [`x² + ${2 * b4}x + ${b4 * b4} - x²`, `Ergebnis: ${2 * b4}x + ${b4 * b4}.`]
+                }
+            ];
         }
 
-        function saveProgress() {
-            if (!studentName) return;
-            localStorage.setItem(getProgressKey(), JSON.stringify({
-                selectedLevel, queue, retryQueue, currentQuestion, isRetryRound,
-                xp, streak, totalInitialQuestions, firstTryCorrect, solvedCount
-            }));
+        function generateLevel4Questions() {
+            const k1 = randInt(4, 8), m1 = randInt(2, 3), n1 = randInt(2, 5), p1 = randInt(2, 6);
+            const a2 = randInt(2, 4), b2 = randInt(2, 5), c2 = randInt(1, 3), d2 = randInt(2, 5);
+            return [
+                {
+                    level: 4, topic: "Terme vereinfachen", type: "input",
+                    text: "Löse die Klammern auf und fasse zusammen:",
+                    expr: `${k1}a - (${m1}a - ${n1}b) + ${p1}b`,
+                    answer: [`${k1 - m1}a+${n1 + p1}b`, `${n1 + p1}b+${k1 - m1}a`],
+                    steps: [`${k1}a - ${m1}a + ${n1}b + ${p1}b`, `Ergebnis: ${k1 - m1}a + ${n1 + p1}b.`]
+                },
+                {
+                    level: 4, topic: "Terme vereinfachen", type: "input",
+                    text: "Multipliziere aus und vereinfache:",
+                    expr: `${a2}(2x + ${b2}) - ${c2}(x - ${d2})`,
+                    answer: [`${a2 * 2 - c2}x+${a2 * b2 + c2 * d2}`, `${a2 * b2 + c2 * d2}+${a2 * 2 - c2}x`],
+                    steps: [`${a2 * 2}x + ${a2 * b2} - ${c2}x + ${c2 * d2}`, `Ergebnis: ${a2 * 2 - c2}x + ${a2 * b2 + c2 * d2}.`]
+                }
+            ];
         }
 
-        function clearProgress() {
-            if (!studentName) return;
-            localStorage.removeItem(getProgressKey());
+        function generateLevel5Questions() {
+            const a1 = randInt(2, 4), b1 = randInt(2, 4), c1 = randInt(1, 4);
+            const rem = a1 * c1 - b1;
+            return [
+                {
+                    level: 5, topic: "Meister: Doppelklammern", type: "input",
+                    text: "Multipliziere aus und fasse zusammen:",
+                    expr: `(${a1}x + ${b1})(x - ${c1}) ${rem > 0 ? '+ ' + rem + 'x' : ''}`,
+                    answer: [`${a1}x^2-${b1 * c1}`, `${a1}x²-${b1 * c1}`],
+                    steps: [`${a1}x² - ${a1 * c1}x + ${b1}x - ${b1 * c1}`, `Ergebnis: ${a1}x^2 - ${b1 * c1}.`]
+                },
+                {
+                    level: 5, topic: "Meister: Binome", type: "input",
+                    text: "Vereinfache so weit wie möglich:",
+                    expr: "(x + y)² + (x - y)²",
+                    answer: ["2x^2+2y^2", "2x²+2y²"],
+                    steps: ["x² + 2xy + y² + x² - 2xy + y²", "Ergebnis: 2x^2 + 2y^2."]
+                }
+            ];
         }
 
-        function toggleTeacherLogin() {
-            document.getElementById('teacher-login-box').classList.toggle('hidden');
+        function generateQuestionsForLevel(level) {
+            if (level === 1) return generateLevel1Questions();
+            if (level === 2) return generateLevel2Questions();
+            if (level === 3) return generateLevel3Questions();
+            if (level === 4) return generateLevel4Questions();
+            return generateLevel5Questions();
         }
 
-        function loginTeacher() {
-            const code = document.getElementById('input-teacher-code').value.trim();
-            if (code === "6240") {
-                document.getElementById('teacher-error').classList.add('hidden');
-                showView('view-teacher');
-                renderTeacherTable();
-            } else {
-                document.getElementById('teacher-error').classList.remove('hidden');
-            }
-        }
-
-        function showView(viewId) {
-            ['view-login', 'view-quiz', 'view-result', 'view-teacher', 'view-levelup'].forEach(id => {
-                document.getElementById(id).classList.add('hidden');
-            });
-            document.getElementById(viewId).classList.remove('hidden');
-            const showHeader = (viewId === 'view-quiz');
-            document.getElementById('game-header').classList.toggle('hidden', !showHeader);
-            document.getElementById('progress-container').classList.toggle('hidden', !showHeader);
-        }
-
+        // --- SPIELLOGIK ---
         function startTraining() {
-            const fname = document.getElementById('input-firstname').value.trim();
-            const err = document.getElementById('login-error');
-            if (!fname) {
-                err.textContent = "Bitte gib deinen Vornamen ein.";
-                err.classList.remove('hidden');
+            const nameInput = document.getElementById('input-name').value.trim();
+            const errEl = document.getElementById('login-error');
+            if (!nameInput) {
+                errEl.textContent = "Bitte gib deinen Vornamen ein.";
+                errEl.classList.remove('hidden');
                 return;
             }
-            err.classList.add('hidden');
-            studentName = fname;
-            studentClass = "Allgemein";
-
-            const savedRaw = localStorage.getItem(getProgressKey());
-            if (savedRaw) {
-                try {
-                    const saved = JSON.parse(savedRaw);
-                    if (saved.currentQuestion || (saved.queue && saved.queue.length > 0) || (saved.retryQueue && saved.retryQueue.length > 0)) {
-                        selectedLevel = saved.selectedLevel || 1;
-                        queue = saved.queue || [];
-                        retryQueue = saved.retryQueue || [];
-                        isRetryRound = saved.isRetryRound || false;
-                        xp = saved.xp || 0;
-                        streak = saved.streak || 0;
-                        totalInitialQuestions = saved.totalInitialQuestions || 1;
-                        firstTryCorrect = saved.firstTryCorrect || 0;
-                        solvedCount = saved.solvedCount || 0;
-                        if (saved.currentQuestion) queue.unshift(saved.currentQuestion);
-                        document.getElementById('display-student-name').textContent = studentName;
-                        document.getElementById('display-student-class').textContent = `Stufe ${selectedLevel}`;
-                        document.getElementById('avatar-initial').textContent = studentName.charAt(0).toUpperCase();
-                        updateStatsUI();
-                        showView('view-quiz');
-                        loadNextQuestion();
-                        return;
-                    }
-                } catch (e) {}
-            }
-
+            errEl.classList.add('hidden');
+            studentName = nameInput;
             selectedLevel = 1;
-            queue = generateLevel1Questions();
+            totalXP = 0;
+            streak = 0;
+            lastLevelErrors = null;
+            lastLevelTime = null;
+
+            document.getElementById('display-student-name').textContent = studentName;
+            document.getElementById('display-xp').textContent = `${totalXP} XP`;
+            document.getElementById('header-user-info').classList.remove('hidden');
+
+            startLevel(1);
+        }
+
+        function startLevel(lvl) {
+            selectedLevel = lvl;
+            queue = generateQuestionsForLevel(lvl);
             totalInitialQuestions = queue.length;
             retryQueue = [];
             isRetryRound = false;
-            xp = 0;
-            streak = 0;
             firstTryCorrect = 0;
             solvedCount = 0;
             levelStartTime = Date.now();
             totalErrorsInLevel = 0;
-            document.getElementById('display-student-name').textContent = studentName;
-            document.getElementById('display-student-class').textContent = `Stufe ${selectedLevel}`;
-            document.getElementById('avatar-initial').textContent = studentName.charAt(0).toUpperCase();
-            updateStatsUI();
-            showView('view-quiz');
-            loadNextQuestion();
+            topicErrorsInLevel = {};
+            showView('view-game');
+            nextQuestion();
         }
 
-        function insertSymbol(symbol) {
-            const input = document.getElementById('input-answer');
-            if (!input || input.disabled) return;
-            const start = input.selectionStart ?? input.value.length;
-            const end = input.selectionEnd ?? input.value.length;
-            input.value = input.value.slice(0, start) + symbol + input.value.slice(end);
-            const newPos = start + symbol.length;
-            input.focus();
-            input.setSelectionRange(newPos, newPos);
-        }
-
-        function toggleFractionBuilder() {
-            const box = document.getElementById('fraction-builder');
-            if (!box) return;
-            box.classList.toggle('hidden');
-            if (!box.classList.contains('hidden')) {
-                document.getElementById('frac-num').value = '';
-                document.getElementById('frac-den').value = '';
-                document.getElementById('frac-num').focus();
-            }
-        }
-
-        function insertFraction() {
-            const num = document.getElementById('frac-num').value.trim();
-            const den = document.getElementById('frac-den').value.trim();
-            if (!num || !den) return;
-            insertSymbol(`${num}/${den}`);
-            document.getElementById('fraction-builder').classList.add('hidden');
-        }
-
-        function normalize(str) {
-            return str.toLowerCase().replace(/\s+/g, '').replace(/·/g, '*').replace(/²/g, '^2').replace(/³/g, '^3').replace(/⁴/g, '^4');
-        }
-
-        function loadNextQuestion() {
+        function nextQuestion() {
             if (queue.length === 0) {
                 if (retryQueue.length > 0) {
                     queue = [...retryQueue];
                     retryQueue = [];
                     isRetryRound = true;
                 } else {
-                    finishTraining();
+                    finishLevel();
                     return;
                 }
             }
-
             currentQuestion = queue.shift();
             attempts = 0;
-            document.getElementById('q-topic').textContent = currentQuestion.topic;
-            document.getElementById('q-text').textContent = currentQuestion.text;
-            document.getElementById('q-expression').innerHTML = currentQuestion.expr;
-            document.getElementById('retry-badge').classList.toggle('hidden', !isRetryRound);
+            hintIndex = 0;
+            builderSelection = [];
 
-            const remaining = queue.length + retryQueue.length + 1;
-            document.getElementById('q-counter').textContent = isRetryRound ? `Wiederholung (${remaining} offen)` : `Noch ${remaining} Aufgaben`;
-
-            ['input-area', 'mc-area', 'blocks-area', 'match-area'].forEach(id => document.getElementById(id).classList.add('hidden'));
-
-            const qType = currentQuestion.type || "text";
-            if (qType === "text") {
-                document.getElementById('input-area').classList.remove('hidden');
-                const input = document.getElementById('input-answer');
-                input.value = "";
-                input.disabled = false;
-                input.focus();
-                document.getElementById('btn-check').classList.remove('hidden');
-            } else if (qType === "mc") {
-                const mcArea = document.getElementById('mc-area');
-                mcArea.classList.remove('hidden');
-                mcArea.innerHTML = currentQuestion.options.map(opt => `
-                    <button type="button" onclick="checkMCAnswer('${opt.replace(/'/g, "\\'")}', this)"
-                            class="px-4 py-3.5 bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 text-slate-800 font-bold rounded-xl border border-slate-200 transition active:scale-95 text-sm">
-                        ${opt}
-                    </button>
-                `).join('');
-            } else if (qType === "blocks") {
-                document.getElementById('blocks-area').classList.remove('hidden');
-                selectedBlocks = [];
-                renderBlocks();
-                document.getElementById('btn-check-blocks').classList.remove('hidden');
-            } else if (qType === "match") {
-                document.getElementById('match-area').classList.remove('hidden');
-                matchSelectedLeft = null;
-                matchedPairsCount = 0;
-                renderMatchGame();
-            }
-
-            document.getElementById('btn-next').classList.add('hidden');
-            document.getElementById('feedback-box').classList.add('hidden');
-            document.getElementById('help-box').classList.add('hidden');
-            hintUsedForCurrent = false;
-            document.getElementById('hint-joker-box').classList.add('hidden');
-            document.getElementById('btn-hint-joker').classList.remove('hidden');
-            saveProgress();
-        }
-
-        function checkMCAnswer(selectedOption, btnEl) {
-            if (!document.getElementById('btn-next').classList.contains('hidden')) return;
-            if (normalize(selectedOption) === normalize(currentQuestion.answer[0])) {
-                btnEl.classList.add('bg-emerald-500', 'text-white', 'border-emerald-600');
-                handleCorrectAnswer();
+            document.getElementById('badge-level').textContent = `Stufe ${selectedLevel}`;
+            document.getElementById('badge-topic').textContent = currentQuestion.topic;
+            const stEl = document.getElementById('badge-streak');
+            if (streak >= 2) {
+                stEl.textContent = `🔥 ${streak}`;
+                stEl.classList.remove('hidden');
             } else {
-                btnEl.classList.add('bg-rose-100', 'text-rose-700', 'border-rose-300');
-                handleWrongAnswer();
+                stEl.classList.add('hidden');
             }
-        }
 
-        function renderBlocks() {
-            const dropzone = document.getElementById('blocks-dropzone');
-            const pool = document.getElementById('blocks-pool');
-            dropzone.innerHTML = selectedBlocks.length === 0
-                ? `<span class="text-sm text-slate-400">Klicke die Blöcke unten in der richtigen Reihenfolge an.</span>`
-                : selectedBlocks.map((b, idx) => `<button type="button" onclick="removeBlock(${idx})" class="px-4 py-2 bg-indigo-600 text-white font-bold math-font rounded-xl shadow hover:bg-indigo-700 transition">${b}</button>`).join('');
-            pool.innerHTML = currentQuestion.blocks.map(b => `<button type="button" onclick="addBlock('${b.replace(/'/g, "\\'")}')" class="px-4 py-2 bg-slate-100 hover:bg-indigo-100 text-slate-800 font-bold math-font rounded-xl border border-slate-200 transition active:scale-95">${b}</button>`).join('');
-        }
+            const progressNum = Math.min(totalInitialQuestions, solvedCount + 1);
+            document.getElementById('progress-text').textContent = isRetryRound
+                ? `Wiederholung (${queue.length + 1} übrig)`
+                : `Aufgabe ${progressNum} / ${totalInitialQuestions}`;
+            document.getElementById('progress-bar').style.width = `${Math.round((solvedCount / totalInitialQuestions) * 100)}%`;
 
-        function addBlock(b) {
-            if (!document.getElementById('btn-next').classList.contains('hidden')) return;
-            selectedBlocks.push(b);
-            renderBlocks();
-        }
-        function removeBlock(idx) {
-            if (!document.getElementById('btn-next').classList.contains('hidden')) return;
-            selectedBlocks.splice(idx, 1);
-            renderBlocks();
-        }
-        function resetBlocks() { selectedBlocks = []; renderBlocks(); }
+            document.getElementById('question-text').textContent = currentQuestion.text;
 
-        function checkBlocksAnswer() {
-            const combined = normalize(selectedBlocks.join(''));
-            if (!combined) return;
-            if (currentQuestion.answer.some(ans => normalize(ans) === combined)) {
-                document.getElementById('btn-check-blocks').classList.add('hidden');
-                handleCorrectAnswer();
+            const svgEl = document.getElementById('question-svg');
+            if (currentQuestion.svg) {
+                svgEl.innerHTML = currentQuestion.svg;
+                svgEl.classList.remove('hidden');
             } else {
-                handleWrongAnswer();
+                svgEl.classList.add('hidden');
             }
-        }
 
-        function renderMatchGame() {
-            const leftEl = document.getElementById('match-left');
-            const rightEl = document.getElementById('match-right');
-            const leftItems = currentQuestion.pairs.map((p, i) => ({ text: p.left, idx: i }));
-            const rightItems = currentQuestion.pairs.map((p, i) => ({ text: p.right, idx: i }));
-            for (let i = rightItems.length - 1; i > 0; i--) {
-                const j = Math.floor(Math.random() * (i + 1));
-                [rightItems[i], rightItems[j]] = [rightItems[j], rightItems[i]];
-            }
-            leftEl.innerHTML = leftItems.map(item => `<button type="button" data-match-left="${item.idx}" onclick="selectMatchLeft(${item.idx}, this)" class="w-full text-left px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-indigo-50 text-sm font-medium transition">${item.text}</button>`).join('');
-            rightEl.innerHTML = rightItems.map(item => `<button type="button" data-match-right="${item.idx}" onclick="selectMatchRight(${item.idx}, this)" class="w-full text-center px-4 py-3 rounded-xl border border-slate-200 bg-white hover:bg-indigo-50 text-sm font-bold math-font transition">${item.text}</button>`).join('');
-        }
-
-        function selectMatchLeft(idx, btnEl) {
-            if (btnEl.disabled) return;
-            document.querySelectorAll('[data-match-left]').forEach(el => { if (!el.disabled) el.classList.remove('ring-2', 'ring-indigo-500', 'bg-indigo-50'); });
-            matchSelectedLeft = idx;
-            btnEl.classList.add('ring-2', 'ring-indigo-500', 'bg-indigo-50');
-        }
-
-        function selectMatchRight(idx, btnEl) {
-            if (btnEl.disabled || matchSelectedLeft === null) return;
-            const leftBtn = document.querySelector(`[data-match-left="${matchSelectedLeft}"]`);
-            if (matchSelectedLeft === idx) {
-                btnEl.disabled = true;
-                btnEl.classList.add('bg-emerald-100', 'text-emerald-800', 'border-emerald-300', 'opacity-75');
-                if (leftBtn) {
-                    leftBtn.disabled = true;
-                    leftBtn.classList.remove('ring-2', 'ring-indigo-500', 'bg-indigo-50');
-                    leftBtn.classList.add('bg-emerald-100', 'text-emerald-800', 'border-emerald-300', 'opacity-75');
-                }
-                matchSelectedLeft = null;
-                matchedPairsCount++;
-                if (matchedPairsCount === currentQuestion.pairs.length) handleCorrectAnswer();
+            const exprWrap = document.getElementById('question-expr-wrap');
+            if (currentQuestion.expr) {
+                document.getElementById('question-expr').textContent = currentQuestion.expr;
+                exprWrap.classList.remove('hidden');
             } else {
-                btnEl.classList.add('bg-rose-100', 'border-rose-300');
-                setTimeout(() => btnEl.classList.remove('bg-rose-100', 'border-rose-300'), 400);
-                if (leftBtn) leftBtn.classList.remove('ring-2', 'ring-indigo-500', 'bg-indigo-50');
-                matchSelectedLeft = null;
-                handleWrongAnswer();
+                exprWrap.classList.add('hidden');
             }
+
+            // Alle Eingabebereiche zurücksetzen
+            ['area-input', 'area-mc', 'area-builder', 'area-match', 'feedback-box', 'next-wrap', 'fraction-helper'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById('btn-hint').classList.remove('hidden');
+
+            if (currentQuestion.type === 'mc') {
+                const mc = document.getElementById('area-mc');
+                mc.innerHTML = currentQuestion.options.map(opt =>
+                    `<button type="button" onclick="checkMcAnswer('${opt.replace(/'/g, "\\'")}')" class="p-4 rounded-2xl border-2 border-slate-200 hover:border-indigo-500 hover:bg-indigo-50 font-bold text-lg text-slate-800 transition active:scale-95">${opt}</button>`
+                ).join('');
+                mc.classList.remove('hidden');
+            } else if (currentQuestion.type === 'builder') {
+                document.getElementById('builder-output').textContent = '';
+                document.getElementById('builder-blocks').innerHTML = currentQuestion.blocks.map(b =>
+                    `<button type="button" onclick="addBuilderBlock('${b}')" class="px-4 py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 font-extrabold text-indigo-800 text-lg transition">${b}</button>`
+                ).join('');
+                document.getElementById('area-builder').classList.remove('hidden');
+            } else {
+                const inp = document.getElementById('answer-input');
+                inp.value = '';
+                document.getElementById('area-input').classList.remove('hidden');
+                setTimeout(() => inp.focus(), 50);
+            }
+        }
+
+        function insertSymbol(sym) {
+            const inp = document.getElementById('answer-input');
+            const start = inp.selectionStart ?? inp.value.length;
+            const end = inp.selectionEnd ?? inp.value.length;
+            inp.value = inp.value.slice(0, start) + sym + inp.value.slice(end);
+            inp.focus();
+            inp.setSelectionRange(start + sym.length, start + sym.length);
+        }
+
+        function toggleFractionHelper() {
+            document.getElementById('fraction-helper').classList.toggle('hidden');
+        }
+
+        function applyFraction() {
+            const n = document.getElementById('frac-num').value.trim();
+            const d = document.getElementById('frac-den').value.trim();
+            if (!n || !d) return;
+            const frac = (n.length > 1 || d.length > 1) ? `(${n})/(${d})` : `${n}/${d}`;
+            insertSymbol(frac);
+            document.getElementById('frac-num').value = '';
+            document.getElementById('frac-den').value = '';
+            document.getElementById('fraction-helper').classList.add('hidden');
+        }
+
+        function addBuilderBlock(b) {
+            builderSelection.push(b);
+            document.getElementById('builder-output').textContent = builderSelection.join(' ');
+        }
+
+        function clearBuilder() {
+            builderSelection = [];
+            document.getElementById('builder-output').textContent = '';
+        }
+
+        function checkMcAnswer(opt) {
+            const isCorrect = currentQuestion.answer.map(normalize).includes(normalize(opt));
+            processResult(isCorrect);
         }
 
         function checkAnswer() {
-            const input = document.getElementById('input-answer');
-            if (!input || input.disabled) return;
-            const userRaw = input.value.trim();
-            if (!userRaw) return;
-            if (currentQuestion.answer.some(ans => normalize(ans) === normalize(userRaw))) {
-                input.disabled = true;
-                handleCorrectAnswer();
+            const raw = currentQuestion.type === 'builder'
+                ? builderSelection.join('')
+                : document.getElementById('answer-input').value;
+            if (!raw.trim()) return;
+            const isCorrect = currentQuestion.answer.map(normalize).includes(normalize(raw));
+            processResult(isCorrect);
+        }
+
+        function processResult(isCorrect) {
+            const fb = document.getElementById('feedback-box');
+            if (isCorrect) {
+                playTone('ok');
+                const xpGain = attempts === 0 ? 25 : 10;
+                totalXP += xpGain;
+                streak++;
+                if (attempts === 0 && !isRetryRound) firstTryCorrect++;
+                solvedCount++;
+                document.getElementById('display-xp').textContent = `${totalXP} XP`;
+                fb.className = "mt-4 p-4 rounded-2xl border bg-emerald-50 border-emerald-200 text-emerald-800 text-sm font-bold";
+                fb.innerHTML = `✅ Richtig! +${xpGain} XP`;
+                fb.classList.remove('hidden');
+                document.getElementById('next-wrap').classList.remove('hidden');
+                document.getElementById('btn-hint').classList.add('hidden');
             } else {
-                handleWrongAnswer();
-                if (attempts >= 3) input.disabled = true;
+                playTone('err');
+                attempts++;
+                totalErrorsInLevel++;
+                if (currentQuestion.topic) {
+                    topicErrorsInLevel[currentQuestion.topic] = (topicErrorsInLevel[currentQuestion.topic] || 0) + 1;
+                }
+                streak = 0;
+                if (attempts === 1) retryQueue.push(currentQuestion);
+                const step = currentQuestion.steps[Math.min(attempts - 1, currentQuestion.steps.length - 1)] || "Versuche es noch einmal!";
+                fb.className = "mt-4 p-4 rounded-2xl border bg-rose-50 border-rose-200 text-rose-800 text-sm font-semibold";
+                fb.innerHTML = `❌ Noch nicht ganz. <span class="font-normal">${step}</span>`;
+                fb.classList.remove('hidden');
             }
         }
 
-        function handleCorrectAnswer() {
-            playTone('ok');
-            streak++;
-            const earnedXP = attempts === 0 ? 20 : 10;
-            xp += earnedXP;
-            if (attempts === 0 && !isRetryRound) firstTryCorrect++;
-            solvedCount++;
+        function buyHint() {
+            if (totalXP < 20) {
+                const fb = document.getElementById('feedback-box');
+                fb.className = "mt-4 p-4 rounded-2xl border bg-amber-50 border-amber-200 text-amber-800 text-sm font-semibold";
+                fb.textContent = "Du brauchst mindestens 20 XP für einen Tipp.";
+                fb.classList.remove('hidden');
+                return;
+            }
+            totalXP -= 20;
+            document.getElementById('display-xp').textContent = `${totalXP} XP`;
+            const step = currentQuestion.steps[0] || "Schau dir die Rechenzeichen genau an.";
             const fb = document.getElementById('feedback-box');
-            fb.className = "mt-5 p-4 rounded-2xl border text-sm font-bold bg-emerald-50 border-emerald-200 text-emerald-800 fade-in";
-            fb.innerHTML = `✅ Super! Richtig gelöst! <span class="ml-1 text-emerald-600">+${earnedXP} XP</span>`;
+            fb.className = "mt-4 p-4 rounded-2xl border bg-amber-50 border-amber-200 text-amber-900 text-sm font-semibold";
+            fb.innerHTML = `💡 Tipp (-20 XP): ${step}`;
             fb.classList.remove('hidden');
-            document.getElementById('btn-check').classList.add('hidden');
-            document.getElementById('btn-next').classList.remove('hidden');
-            updateStatsUI();
-            saveProgress();
         }
 
-        function handleWrongAnswer() {
-            playTone('err');
-            attempts++;
-            totalErrorsInLevel++;
-            streak = 0;
-            updateStatsUI();
-            const fb = document.getElementById('feedback-box');
-            if (attempts < 3) {
-                fb.className = "mt-5 p-4 rounded-2xl border text-sm font-bold bg-rose-50 border-rose-200 text-rose-700 fade-in";
-                fb.textContent = `❌ Leider noch nicht richtig. Versuch ${attempts} von 3.`;
-                fb.classList.remove('hidden');
+        async function finishLevel() {
+            playTone('lvl');
+            const elapsedSec = Math.round((Date.now() - levelStartTime) / 1000);
+            const percent = Math.round((firstTryCorrect / Math.max(1, totalInitialQuestions)) * 100);
+
+            await saveResult({
+                student_class: studentClass,
+                student_name: studentName,
+                level: `Stufe ${selectedLevel}`,
+                first_try: `${percent}%`,
+                xp: totalXP
+            }, elapsedSec, totalErrorsInLevel, topicErrorsInLevel);
+
+            document.getElementById('levelup-title').textContent = selectedLevel < 5
+                ? `Glückwunsch! Stufe ${selectedLevel} geschafft!`
+                : `Alle 5 Stufen gemeistert!`;
+            document.getElementById('levelup-stats').textContent = `${percent}% im 1. Versuch richtig · Zeit: ${elapsedSec} Sek. · Gesamt: ${totalXP} XP`;
+
+            // Eigener Rekord
+            const recEl = document.getElementById('levelup-record');
+            if (lastLevelErrors !== null && totalErrorsInLevel < lastLevelErrors) {
+                recEl.textContent = "🌟 Persönlicher Rekord: Weniger Fehler als in der vorigen Stufe!";
+                recEl.classList.remove('hidden');
+            } else if (lastLevelTime !== null && elapsedSec < lastLevelTime) {
+                recEl.textContent = "⚡ Persönlicher Rekord: Schneller als in der vorigen Stufe!";
+                recEl.classList.remove('hidden');
             } else {
-                fb.className = "mt-5 p-4 rounded-2xl border text-sm font-bold bg-rose-50 border-rose-200 text-rose-700 fade-in";
-                fb.textContent = "❌ 3. Fehlversuch – schau dir die Schritt-für-Schritt Hilfe an. Die Aufgabe kommt am Ende nochmal!";
-                fb.classList.remove('hidden');
-                document.getElementById('help-steps').innerHTML = currentQuestion.steps.map(s => `<li>${s}</li>`).join('');
-                document.getElementById('help-solution').textContent = currentQuestion.answer[0];
-                document.getElementById('help-box').classList.remove('hidden');
-                if (!retryQueue.includes(currentQuestion)) retryQueue.push(currentQuestion);
-                document.getElementById('btn-check').classList.add('hidden');
-                document.getElementById('btn-check-blocks').classList.add('hidden');
-                document.getElementById('btn-next').classList.remove('hidden');
-                saveProgress();
+                recEl.classList.add('hidden');
             }
-        }
-
-        function nextQuestion() { loadNextQuestion(); }
-
-        function updateStatsUI() {
-            document.getElementById('display-xp').textContent = `${xp} XP`;
-            document.getElementById('display-streak').textContent = streak;
-            document.getElementById('display-level').textContent = `Level ${Math.floor(xp / 60) + 1}`;
-            const progress = totalInitialQuestions > 0 ? Math.min(100, Math.round((solvedCount / totalInitialQuestions) * 100)) : 0;
-            document.getElementById('progress-bar').style.width = `${progress}%`;
-        }
-
-        let streakToastTimeout = null;
-        function showStreakFeedback() {
-            const toast = document.getElementById('streak-toast');
-            if (!toast) return;
-            toast.textContent = streak === 0
-                ? "🔥 Starte deine Serie! Löse die nächste Aufgabe richtig."
-                : streak < 5
-                    ? `🔥 Stark! Schon ${streak} Aufgaben hintereinander richtig!`
-                    : `🔥 Unglaublich! ${streak}er-Serie – nicht aufzuhalten!`;
-            toast.classList.remove('hidden');
-            clearTimeout(streakToastTimeout);
-            streakToastTimeout = setTimeout(() => toast.classList.add('hidden'), 3500);
-        }
-
-        async function finishTraining() {
-            const percent = totalInitialQuestions > 0 ? Math.round((firstTryCorrect / totalInitialQuestions) * 100) : 0;
-            const finalLvl = Math.floor(xp / 60) + 1;
-            const elapsedSec = Math.max(1, Math.round((Date.now() - levelStartTime) / 1000));
-            const avgSecPerQ = totalInitialQuestions > 0 ? Math.round(elapsedSec / totalInitialQuestions) : elapsedSec;
-
-            await saveResult({ student_class: studentClass, student_name: studentName, level: `Stufe ${selectedLevel}`, first_try: `${percent}%`, xp }, elapsedSec, totalErrorsInLevel);
-
-            const localHistory = JSON.parse(localStorage.getItem('mathe_terme_results') || '[]');
-            const sameLevelHistory = localHistory.filter(r => r.level === `Stufe ${selectedLevel}`);
-            const pastPeers = sameLevelHistory.length > 1 ? sameLevelHistory.slice(1) : [];
-
-            let speedMsg = `Ø ${avgSecPerQ} Sek. pro Aufgabe (${elapsedSec}s gesamt)`;
-            if (pastPeers.some(p => typeof p.durationSec === 'number')) {
-                const valid = pastPeers.filter(p => typeof p.durationSec === 'number');
-                const avgPeerSec = Math.round(valid.reduce((a, b) => a + b.durationSec, 0) / valid.length);
-                speedMsg += elapsedSec < avgPeerSec ? ` • 🚀 Schneller als der Schnitt (${avgPeerSec}s)!` : ` • Schnitt: ${avgPeerSec}s`;
-            }
-
-            let accMsg = `${percent}% sofort richtig (${totalErrorsInLevel} Fehler)`;
-            if (pastPeers.length > 0) {
-                const avgPeerAcc = Math.round(pastPeers.reduce((a, b) => a + (parseInt(b.firstTry) || 0), 0) / pastPeers.length);
-                accMsg += percent > avgPeerAcc ? ` • 🏆 Besser als der Schnitt (${avgPeerAcc}%)!` : ` • Schnitt: ${avgPeerAcc}%`;
-            }
-
-            const personalEl = document.getElementById('levelup-personal');
-            const personalNotes = [];
-            if (lastLevelErrors !== null && totalErrorsInLevel < lastLevelErrors) personalNotes.push(`📈 Weniger Fehler als vorher (${totalErrorsInLevel} statt ${lastLevelErrors})!`);
-            if (lastLevelTime !== null && elapsedSec < lastLevelTime) personalNotes.push(`⏱️ Schneller als vorher (${elapsedSec}s statt ${lastLevelTime}s)!`);
-            if (personalNotes.length > 0) {
-                personalEl.textContent = personalNotes.join(" • ");
-                personalEl.classList.remove('hidden');
-            } else {
-                personalEl.classList.add('hidden');
-            }
-
-            const badges = [];
-            if (percent === 100) badges.push("🏆 Fehlerfrei-Held");
-            if (lastLevelTime !== null && elapsedSec < lastLevelTime) badges.push("⚡ Blitzrechner");
-            if (retryQueue.length > 0 || isRetryRound) badges.push("💪 Dranbleiber");
-            if (streak >= 4) badges.push("🔥 Heißer Lauf");
-            document.getElementById('levelup-badges').innerHTML = badges.map(b => `<span class="px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-extrabold border border-amber-200">${b}</span>`).join('');
-
-            const CLASS_GOAL_XP = 2000;
-            const classTotalXP = localHistory.reduce((sum, r) => sum + (parseInt(r.xp) || 0), 0);
-            const goalPercent = Math.min(100, Math.round((classTotalXP / CLASS_GOAL_XP) * 100));
-            document.getElementById('class-goal-text').textContent = `${classTotalXP} / ${CLASS_GOAL_XP} XP (${goalPercent}%)`;
-            document.getElementById('class-goal-bar').style.width = `${goalPercent}%`;
-
             lastLevelErrors = totalErrorsInLevel;
             lastLevelTime = elapsedSec;
 
-            if (typeof confetti === 'function') confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 } });
+            // Badges
+            const badges = [];
+            if (percent === 100) badges.push('<span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold">🏆 Fehlerfrei-Held</span>');
+            if (elapsedSec <= totalInitialQuestions * 18) badges.push('<span class="px-3 py-1 rounded-full bg-sky-100 text-sky-800 text-xs font-extrabold">⚡ Blitzrechner</span>');
+            if (isRetryRound) badges.push('<span class="px-3 py-1 rounded-full bg-purple-100 text-purple-800 text-xs font-extrabold">💪 Dranbleiber</span>');
+            document.getElementById('levelup-badges').innerHTML = badges.join('');
 
+            // Gemeinsames Ziel (2.000 XP)
+            const localRows = JSON.parse(localStorage.getItem('mathe_terme_results') || '[]');
+            const sumXP = localRows.reduce((s, r) => s + (parseInt(r.xp) || 0), 0);
+            document.getElementById('goal-xp-text').textContent = `${sumXP} / 2.000 XP`;
+            document.getElementById('goal-xp-bar').style.width = `${Math.min(100, Math.round((sumXP / 2000) * 100))}%`;
+
+            const btn = document.getElementById('btn-next-level');
             if (selectedLevel < 5) {
-                const finishedLevel = selectedLevel;
-                selectedLevel++;
-                document.getElementById('levelup-title').textContent = `Glückwunsch! Stufe ${finishedLevel} geschafft!`;
-                document.getElementById('levelup-text').textContent = `Schau dir dein Feedback in Ruhe an und starte dann Stufe ${selectedLevel}.`;
-                document.getElementById('levelup-motivation').textContent = percent >= 90 ? `🌟 Überragend, ${studentName}!` : percent >= 70 ? `💪 Stark durchgezogen, ${studentName}!` : `👏 Super Ausdauer, ${studentName}!`;
-                document.getElementById('cmp-speed').textContent = speedMsg;
-                document.getElementById('cmp-accuracy').textContent = accMsg;
-                document.getElementById('btn-next-level').textContent = `Weiter zu Stufe ${selectedLevel} →`;
-                showView('view-levelup');
-                queue = allQuestions.filter(q => q.level === selectedLevel);
-                totalInitialQuestions = queue.length;
-                retryQueue = [];
-                isRetryRound = false;
-                firstTryCorrect = 0;
-                solvedCount = 0;
-                levelStartTime = Date.now();
-                totalErrorsInLevel = 0;
-                currentQuestion = null;
-                saveProgress();
-                return;
+                btn.textContent = `Weiter zu Stufe ${selectedLevel + 1} →`;
+            } else {
+                btn.textContent = `Nochmal von vorne üben ↻`;
             }
 
-            document.getElementById('res-xp').textContent = xp;
-            document.getElementById('res-first-try').textContent = `${percent}%`;
-            document.getElementById('res-level').textContent = `Lvl ${finalLvl}`;
-            clearProgress();
-            showView('view-result');
+            showView('view-levelup');
         }
 
         function proceedToNextLevel() {
-            levelStartTime = Date.now();
-            document.getElementById('display-student-class').textContent = `Stufe ${selectedLevel}`;
-            updateStatsUI();
-            showView('view-quiz');
-            loadNextQuestion();
+            if (selectedLevel < 5) {
+                startLevel(selectedLevel + 1);
+            } else {
+                startLevel(1);
+            }
         }
 
-        async function saveResult(entry, durationSec = null, errors = 0) {
+        async function saveResult(entry, durationSec = null, errors = 0, topicErrors = {}) {
             if (supabaseClient) {
-                await supabaseClient.from('results').insert([entry]);
+                try { await supabaseClient.from('results').insert([entry]); } catch (e) {}
             }
             const data = JSON.parse(localStorage.getItem('mathe_terme_results') || '[]');
             data.unshift({
-                date: new Date().toLocaleDateString('de-AT') + ' ' + new Date().toLocaleTimeString('de-AT', {hour: '2-digit', minute:'2-digit'}),
-                studentClass: entry.student_class, studentName: entry.student_name,
-                level: entry.level, firstTry: entry.first_try, xp: entry.xp, durationSec, errors
+                timestamp: Date.now(),
+                date: new Date().toLocaleDateString('de-AT') + ' ' + new Date().toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' }),
+                studentClass: entry.student_class,
+                studentName: entry.student_name,
+                level: entry.level,
+                firstTry: entry.first_try,
+                xp: entry.xp,
+                durationSec,
+                errors,
+                topicErrors
             });
             localStorage.setItem('mathe_terme_results', JSON.stringify(data));
         }
 
-        async function renderTeacherTable() {
-            const tbody = document.getElementById('teacher-table-body');
-            tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-slate-400">Lade Ergebnisse...</td></tr>`;
-            let rows = [];
-            if (supabaseClient) {
-                const { data, error } = await supabaseClient.from('results').select('*').order('created_at', { ascending: false });
-                if (!error && data && data.length > 0) {
-                    rows = data.map(row => ({
-                        date: new Date(row.created_at).toLocaleDateString('de-AT') + ' ' + new Date(row.created_at).toLocaleTimeString('de-AT', {hour: '2-digit', minute:'2-digit'}),
-                        studentName: row.student_name, level: row.level, firstTry: row.first_try, xp: row.xp
-                    }));
-                } else {
-                    rows = JSON.parse(localStorage.getItem('mathe_terme_results') || '[]');
-                }
+        // --- LEHRER-BEREICH ---
+        function openTeacherLogin() {
+            document.getElementById('teacher-pw').value = '';
+            document.getElementById('teacher-pw-error').classList.add('hidden');
+            showView('view-teacher-login');
+        }
+
+        function checkTeacherLogin() {
+            const pw = document.getElementById('teacher-pw').value;
+            if (pw === 'mathe2026') {
+                loadTeacherDashboard();
+                showView('view-teacher');
             } else {
-                rows = JSON.parse(localStorage.getItem('mathe_terme_results') || '[]');
+                document.getElementById('teacher-pw-error').classList.remove('hidden');
+            }
+        }
+
+        async function loadTeacherDashboard() {
+            let rows = JSON.parse(localStorage.getItem('mathe_terme_results') || '[]');
+            if (supabaseClient) {
+                try {
+                    const { data } = await supabaseClient.from('results').select('*').order('created_at', { ascending: false });
+                    if (data && data.length > 0) {
+                        rows = data.map(r => ({
+                            date: r.created_at ? new Date(r.created_at).toLocaleString('de-AT') : '',
+                            studentName: r.student_name,
+                            level: r.level,
+                            firstTry: r.first_try,
+                            xp: r.xp
+                        }));
+                    }
+                } catch (e) {}
             }
             teacherAllRows = rows;
             applyTeacherFilters();
         }
 
         function applyTeacherFilters() {
-            const search = (document.getElementById('teacher-search')?.value || '').trim().toLowerCase();
-            const lvlFilter = document.getElementById('teacher-filter-level')?.value || '';
-            teacherFilteredRows = teacherAllRows.filter(row =>
-                (!search || (row.studentName || '').toLowerCase().includes(search)) &&
-                (!lvlFilter || row.level === lvlFilter)
-            );
-            const count = teacherFilteredRows.length;
-            const totalXP = teacherFilteredRows.reduce((s, r) => s + (parseInt(r.xp) || 0), 0);
-            const avgAcc = count > 0 ? Math.round(teacherFilteredRows.reduce((s, r) => s + (parseInt(r.firstTry) || 0), 0) / count) : 0;
-            const lowCount = teacherFilteredRows.filter(r => (parseInt(r.firstTry) || 0) < 50).length;
-            document.getElementById('kpi-count').textContent = count;
-            document.getElementById('kpi-avg').textContent = `${avgAcc}%`;
-            document.getElementById('kpi-xp').textContent = totalXP;
+            const search = (document.getElementById('teacher-search').value || '').toLowerCase();
+            const lvl = document.getElementById('teacher-filter-level').value;
+            const filtered = teacherAllRows.filter(r => {
+                const matchName = !search || (r.studentName || '').toLowerCase().includes(search);
+                const matchLvl = !lvl || r.level === lvl;
+                return matchName && matchLvl;
+            });
+
+            document.getElementById('kpi-count').textContent = filtered.length;
+            const totalXPVal = filtered.reduce((s, r) => s + (parseInt(r.xp) || 0), 0);
+            const percents = filtered.map(r => parseInt(String(r.firstTry).replace('%', '')) || 0);
+            const avg = percents.length ? Math.round(percents.reduce((a, b) => a + b, 0) / percents.length) : 0;
+            const lowCount = percents.filter(p => p < 50).length;
+
+            document.getElementById('kpi-avg').textContent = `${avg}%`;
+            document.getElementById('kpi-xp').textContent = totalXPVal;
             document.getElementById('kpi-low').textContent = lowCount;
+
+            // Themen-Fehler-Analyse aus lokalen Ergebnissen
+            const localData = JSON.parse(localStorage.getItem('mathe_terme_results') || '[]');
+            const aggTopics = {};
+            localData.forEach(r => {
+                if (r.topicErrors && typeof r.topicErrors === 'object') {
+                    Object.entries(r.topicErrors).forEach(([t, cnt]) => {
+                        aggTopics[t] = (aggTopics[t] || 0) + (parseInt(cnt) || 0);
+                    });
+                }
+            });
+            const sortedTopics = Object.entries(aggTopics).sort((a, b) => b[1] - a[1]).slice(0, 5);
+            const topicBox = document.getElementById('teacher-topic-analysis');
+            const topicBars = document.getElementById('teacher-topic-bars');
+            if (sortedTopics.length > 0) {
+                const maxErr = sortedTopics[0][1];
+                topicBars.innerHTML = sortedTopics.map(([topic, cnt]) => {
+                    const w = Math.max(8, Math.round((cnt / maxErr) * 100));
+                    return `<div>
+                        <div class="flex justify-between text-xs font-semibold text-slate-700 mb-0.5">
+                            <span>${topic}</span>
+                            <span class="text-rose-600">${cnt} Fehler</span>
+                        </div>
+                        <div class="w-full bg-slate-200 rounded-full h-2">
+                            <div class="bg-rose-500 h-2 rounded-full" style="width:${w}%"></div>
+                        </div>
+                    </div>`;
+                }).join('');
+                topicBox.classList.remove('hidden');
+            } else {
+                topicBox.classList.add('hidden');
+            }
+
             const tbody = document.getElementById('teacher-table-body');
-            if (count === 0) {
-                tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-slate-400">Keine Ergebnisse vorhanden.</td></tr>`;
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-6 text-center text-slate-400">Noch keine Ergebnisse vorhanden.</td></tr>`;
                 return;
             }
-            tbody.innerHTML = teacherFilteredRows.map(row => {
-                const pct = parseInt(row.firstTry) || 0;
-                const badgeClass = pct >= 80 ? "bg-emerald-100 text-emerald-800" : pct >= 50 ? "bg-amber-100 text-amber-800" : "bg-rose-100 text-rose-800";
+            tbody.innerHTML = filtered.map(r => {
+                const p = parseInt(String(r.firstTry).replace('%', '')) || 0;
+                const badgeClass = p >= 80
+                    ? 'bg-emerald-100 text-emerald-800'
+                    : p >= 50
+                        ? 'bg-amber-100 text-amber-800'
+                        : 'bg-rose-100 text-rose-800';
                 return `<tr class="hover:bg-slate-50">
-                    <td class="p-3 text-slate-500">${row.date}</td>
-                    <td class="p-3 font-bold">${row.studentName}</td>
-                    <td class="p-3"><span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold">${row.level}</span></td>
-                    <td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${badgeClass}">${row.firstTry}</span></td>
-                    <td class="p-3 font-bold text-amber-600">${row.xp} XP</td>
+                    <td class="px-4 py-3 font-bold text-slate-800">${r.studentName || ''}</td>
+                    <td class="px-4 py-3 text-slate-600">${r.level || ''}</td>
+                    <td class="px-4 py-3"><span class="px-2.5 py-1 rounded-full text-xs font-extrabold ${badgeClass}">${r.firstTry || '0%'}</span></td>
+                    <td class="px-4 py-3 font-semibold text-slate-700">${r.xp || 0}</td>
+                    <td class="px-4 py-3 text-xs text-slate-500">${r.date || ''}</td>
                 </tr>`;
             }).join('');
         }
 
         function exportTeacherCSV() {
-            const rows = teacherFilteredRows.length > 0 ? teacherFilteredRows : teacherAllRows;
-            if (rows.length === 0) return;
-            const csv = "\uFEFFDatum;Vorname;Stufe;Richtig (1. Versuch);XP\n" + rows.map(r => `"${r.date}";"${r.studentName}";"${r.level}";"${r.firstTry}";"${r.xp}"`).join('\n');
+            const header = ['Vorname', 'Stufe', 'Richtig (1. Versuch)', 'XP', 'Datum'];
+            const lines = [header.join(';')];
+            teacherAllRows.forEach(r => {
+                lines.push([r.studentName || '', r.level || '', r.firstTry || '', r.xp || 0, r.date || ''].join(';'));
+            });
+            const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
-            a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
-            a.download = "mathe-ergebnisse.csv";
+            a.href = url;
+            a.download = 'mathe-ergebnisse.csv';
             a.click();
+            URL.revokeObjectURL(url);
         }
 
-        async function clearOldTeacherData() {
-            if (supabaseClient) await supabaseClient.from('results').delete().lt('created_at', new Date(Date.now() - 30 * 86400000).toISOString());
-            renderTeacherTable();
-        }
-
-        async function clearTeacherData() {
-            if (supabaseClient) await supabaseClient.from('results').delete().neq('id', 0);
-            localStorage.removeItem('mathe_terme_results');
-            renderTeacherTable();
-        }
-
-        function resetToLogin() {
-            showView('view-login');
-            document.getElementById('input-teacher-code').value = "";
-            document.getElementById('teacher-login-box').classList.add('hidden');
+        function cleanupOldResults() {
+            const limit = Date.now() - 30 * 24 * 60 * 60 * 1000;
+            const local = JSON.parse(localStorage.getItem('mathe_terme_results') || '[]');
+            const kept = local.filter(r => !r.timestamp || r.timestamp >= limit);
+            localStorage.setItem('mathe_terme_results', JSON.stringify(kept));
+            loadTeacherDashboard();
         }
     </script>
 </body>
