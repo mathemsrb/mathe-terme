@@ -1066,16 +1066,62 @@
         }
 
         // --- LOGIN & NAVIGATION ---
-        // Auswahl wichtiger österreichischer PLZ → Schulort-Zuordnungen (lokal & datenschutzfreundlich)
+        // Erweiterte lokale PLZ → Schulort-Zuordnung für Österreich (datenschutzfreundlich, ohne externe API)
         const plzMap = {
-            "1010": "Wien", "1020": "Wien", "1100": "Wien", "1220": "Wien",
-            "3100": "St. Pölten", "4020": "Linz", "4600": "Wels", "4400": "Steyr",
-            "5020": "Salzburg", "6020": "Innsbruck", "6850": "Dornbirn", "6900": "Bregenz",
-            "7000": "Eisenstadt", "8010": "Graz", "8020": "Graz", "8041": "Graz",
-            "8045": "Graz", "8051": "Graz", "8052": "Graz", "8053": "Graz",
-            "8054": "Graz", "8055": "Graz", "8160": "Weiz", "8200": "Gleisdorf",
-            "8430": "Leibnitz", "8600": "Bruck an der Mur", "8700": "Leoben",
-            "9020": "Klagenfurt", "9500": "Villach"
+            // Wien (Bezirke 1010–1230)
+            "1010": "Wien", "1020": "Wien", "1030": "Wien", "1040": "Wien", "1050": "Wien",
+            "1060": "Wien", "1070": "Wien", "1080": "Wien", "1090": "Wien", "1100": "Wien",
+            "1110": "Wien", "1120": "Wien", "1130": "Wien", "1140": "Wien", "1150": "Wien",
+            "1160": "Wien", "1170": "Wien", "1180": "Wien", "1190": "Wien", "1200": "Wien",
+            "1210": "Wien", "1220": "Wien", "1230": "Wien",
+            // Niederösterreich (Auswahl größerer Orte & Bezirke)
+            "2000": "Stockerau", "2100": "Korneuburg", "2320": "Schwechat", "2340": "Mödling",
+            "2500": "Baden", "2620": "Neunkirchen", "2700": "Wiener Neustadt", "3002": "Purkersdorf",
+            "3100": "St. Pölten", "3270": "Scheibbs", "3300": "Amstetten", "3390": "Melk",
+            "3400": "Klosterneuburg", "3430": "Tulln", "3500": "Krems an der Donau", "3580": "Horn",
+            "3910": "Zwettl", "3950": "Gmünd",
+            // Oberösterreich
+            "4020": "Linz", "4030": "Linz", "4040": "Linz", "4050": "Traun", "4060": "Leonding",
+            "4240": "Freistadt", "4320": "Perg", "4400": "Steyr", "4470": "Enns",
+            "4560": "Kirchdorf an der Krems", "4600": "Wels", "4710": "Grieskirchen", "4810": "Gmunden",
+            "4840": "Vöcklabruck", "4910": "Ried im Innkreis", "5280": "Braunau am Inn",
+            // Salzburg
+            "5020": "Salzburg", "5023": "Salzburg", "5026": "Salzburg", "5061": "Elsbethen",
+            "5071": "Wals-Siezenheim", "5082": "Grödig", "5400": "Hallein", "5500": "Bischofshofen",
+            "5600": "St. Johann im Pongau", "5700": "Zell am See", "5760": "Saalfelden", "5580": "Tamsweg",
+            // Tirol
+            "6020": "Innsbruck", "6060": "Hall in Tirol", "6130": "Schwaz", "6200": "Jenbach",
+            "6300": "Wörgl", "6330": "Kufstein", "6370": "Kitzbühel", "6410": "Telfs",
+            "6460": "Imst", "6500": "Landeck", "6600": "Reutte", "9900": "Lienz",
+            "6240": "Rattenberg",
+            // Vorarlberg
+            "6700": "Bludenz", "6800": "Feldkirch", "6830": "Rankweil", "6845": "Hohenems",
+            "6850": "Dornbirn", "6890": "Lustenau", "6900": "Bregenz", "6922": "Wolfurt",
+            // Burgenland
+            "7000": "Eisenstadt", "7100": "Neusiedl am See", "7210": "Mattersburg",
+            "7350": "Oberpullendorf", "7400": "Oberwart", "7540": "Güssing", "8380": "Jennersdorf",
+            // Steiermark (Graz, Graz-Umgebung & Bezirksstädte)
+            "8010": "Graz", "8020": "Graz", "8041": "Graz", "8042": "Graz", "8043": "Graz",
+            "8044": "Graz", "8045": "Graz", "8046": "Graz", "8047": "Graz", "8051": "Graz",
+            "8052": "Graz", "8053": "Graz", "8054": "Graz", "8055": "Graz",
+            "8062": "Kumberg", "8071": "Hausmannstätten", "8072": "Fernitz-Mellach",
+            "8073": "Feldkirchen bei Graz", "8074": "Raaba-Grambach", "8075": "Hart bei Graz",
+            "8076": "Vasoldsberg", "8077": "Gössendorf", "8081": "Heiligenkreuz am Waasen",
+            "8101": "Gratkorn", "8111": "Gratwein-Straßengel", "8112": "Gratwein-Straßengel",
+            "8120": "Peggau", "8130": "Frohnleiten", "8141": "Premstätten", "8143": "Dobl-Zwaring",
+            "8144": "Tobelbad", "8151": "Hitzendorf", "8160": "Weiz", "8181": "St. Ruprecht an der Raab",
+            "8200": "Gleisdorf", "8230": "Hartberg", "8262": "Ilz", "8280": "Fürstenfeld",
+            "8330": "Feldbach", "8350": "Fehring", "8401": "Kalsdorf bei Graz", "8402": "Werndorf",
+            "8410": "Wildon", "8430": "Leibnitz", "8435": "Wagna", "8480": "Mureck",
+            "8490": "Bad Radkersburg", "8501": "Lieboch", "8502": "Lannach", "8510": "Stainz",
+            "8530": "Deutschlandsberg", "8570": "Voitsberg", "8580": "Köflach", "8600": "Bruck an der Mur",
+            "8605": "Kapfenberg", "8680": "Mürzzuschlag", "8700": "Leoben", "8720": "Knittelfeld",
+            "8750": "Judenburg", "8850": "Murau", "8940": "Liezen", "8970": "Schladming",
+            // Kärnten
+            "9020": "Klagenfurt", "9063": "Maria Saal", "9073": "Klagenfurt-Viktring",
+            "9100": "Völkermarkt", "9201": "Krumpendorf", "9220": "Velden am Wörther See",
+            "9300": "St. Veit an der Glan", "9400": "Wolfsberg", "9500": "Villach",
+            "9560": "Feldkirchen in Kärnten", "9620": "Hermagor", "9800": "Spittal an der Drau"
         };
 
         // Datalist für Autovervollständigung befüllen
