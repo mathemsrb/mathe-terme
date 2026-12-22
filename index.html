@@ -140,7 +140,6 @@
             </div>
 
             <div class="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 mb-6">
-                <div class="text-xs font-bold text-indigo-600 mb-1" id="q-ref">Schulbuch Nr. 189</div>
                 <h2 class="text-lg sm:text-xl font-bold text-slate-800 mb-3" id="q-text">Fragetext</h2>
                 <div id="q-expression" class="text-xl sm:text-2xl math-font text-center py-3 px-4 bg-white rounded-xl border border-slate-200 text-slate-900 shadow-sm">
                     Ausdruck
@@ -148,7 +147,7 @@
             </div>
 
             <!-- Eingabebereich -->
-            <div class="space-y-3">
+            <div id="input-area" class="space-y-3">
                 <div class="flex flex-col sm:flex-row gap-2">
                     <input type="text" id="input-answer" placeholder="Deine Antwort eingeben (z. B. 4x+2)" 
                            onkeypress="if(event.key==='Enter') checkAnswer()"
@@ -157,20 +156,41 @@
                         Prüfen
                     </button>
                 </div>
-                <p class="text-xs text-slate-400">Tipp: Potenzen kannst du mit ^ schreiben, z. B. <span class="font-mono bg-slate-100 px-1 rounded">x^2</span> oder <span class="font-mono bg-slate-100 px-1 rounded">a^2+2ab+b^2</span>. Leerzeichen spielen keine Rolle.</p>
+                <!-- Potenzen-Editor -->
+                <div class="flex flex-wrap items-center gap-1.5 pt-1">
+                    <span class="text-xs font-semibold text-slate-500 mr-1">Editor:</span>
+                    <button type="button" onclick="insertSymbol('^2')" class="px-3 py-1.5 text-sm font-bold bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 text-slate-700 rounded-lg border border-slate-200 transition active:scale-95">□²</button>
+                    <button type="button" onclick="insertSymbol('^3')" class="px-3 py-1.5 text-sm font-bold bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 text-slate-700 rounded-lg border border-slate-200 transition active:scale-95">□³</button>
+                    <button type="button" onclick="insertSymbol('^4')" class="px-3 py-1.5 text-sm font-bold bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 text-slate-700 rounded-lg border border-slate-200 transition active:scale-95">□⁴</button>
+                    <button type="button" onclick="insertSymbol('^')" class="px-3 py-1.5 text-sm font-bold bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 text-slate-700 rounded-lg border border-slate-200 transition active:scale-95">^</button>
+                    <button type="button" onclick="insertSymbol('/')" class="px-3 py-1.5 text-sm font-bold bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 text-slate-700 rounded-lg border border-slate-200 transition active:scale-95">/</button>
+                    <button type="button" onclick="insertSymbol('(')" class="px-3 py-1.5 text-sm font-bold bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 text-slate-700 rounded-lg border border-slate-200 transition active:scale-95">(</button>
+                    <button type="button" onclick="insertSymbol(')')" class="px-3 py-1.5 text-sm font-bold bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 text-slate-700 rounded-lg border border-slate-200 transition active:scale-95">)</button>
+                </div>
+                <p class="text-xs text-slate-400">Tipp: Potenzen kannst du mit ^ oder dem Editor eingeben, z. B. <span class="font-mono bg-slate-100 px-1 rounded">x^2</span>. Leerzeichen spielen keine Rolle.</p>
             </div>
 
-            <!-- Feedback-Box -->
-            <div id="feedback-box" class="hidden mt-5 p-4 rounded-2xl border text-sm font-medium fade-in"></div>
+            <!-- Multiple-Choice Bereich (für Grafik- & Auswahlaufgaben) -->
+            <div id="mc-area" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
 
-            <!-- Schritt-für-Schritt-Hilfe (erscheint nach 3 Fehlversuchen) -->
-            <div id="help-box" class="hidden mt-4 p-5 rounded-2xl bg-amber-50 border-2 border-amber-300 text-slate-800 fade-in">
-                <div class="flex items-center gap-2 font-bold text-amber-800 mb-2">
-                    <span class="text-xl">💡</span> Schritt-für-Schritt Hilfe (3. Fehlversuch)
+            <!-- Term-Baukasten Bereich (Blöcke anklicken & zusammenbauen) -->
+            <div id="blocks-area" class="hidden space-y-4">
+                <div id="blocks-dropzone" class="min-h-[64px] p-3 rounded-2xl border-2 border-dashed border-indigo-300 bg-indigo-50/40 flex flex-wrap items-center justify-center gap-2">
+                    <span class="text-sm text-slate-400">Klicke die Blöcke unten in der richtigen Reihenfolge an.</span>
                 </div>
-                <ol id="help-steps" class="list-decimal list-inside space-y-1.5 text-sm text-amber-950 mb-3"></ol>
-                <div class="text-sm font-bold text-amber-900 bg-amber-100/80 px-3 py-2 rounded-xl">
-                    Lösung: <span id="help-solution" class="math-font"></span>
+                <div id="blocks-pool" class="flex flex-wrap items-center justify-center gap-2"></div>
+                <div class="flex justify-center gap-2">
+                    <button type="button" onclick="resetBlocks()" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold rounded-xl transition">Zurücksetzen</button>
+                    <button id="btn-check-blocks" type="button" onclick="checkBlocksAnswer()" class="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold rounded-xl shadow-md transition active:scale-95">Prüfen</button>
+                </div>
+            </div>
+
+            <!-- Zuordnungs-Bereich (Paare finden) -->
+            <div id="match-area" class="hidden space-y-3">
+                <p class="text-xs text-slate-500 text-center">Klicke zuerst links eine Beschreibung an und danach rechts die passende Karte.</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div id="match-left" class="space-y-2"></div>
+                    <div id="match-right" class="space-y-2"></div>
                 </div>
             </div>
 
@@ -184,7 +204,7 @@
         <div id="view-result" class="hidden p-8 text-center fade-in">
             <div class="text-6xl mb-4">🏆</div>
             <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-2">Großartig geschafft!</h2>
-            <p class="text-slate-600 mb-6" id="result-subtitle">Du hast alle 3 Stufen inklusive Wiederholungen abgeschlossen.</p>
+            <p class="text-slate-600 mb-6" id="result-subtitle">Du hast alle 5 Stufen inklusive Wiederholungen abgeschlossen.</p>
             
             <div class="grid grid-cols-3 gap-3 max-w-md mx-auto mb-8">
                 <div class="bg-indigo-50 p-4 rounded-2xl border border-indigo-100">
@@ -348,37 +368,17 @@
                     "Ergebnis: 3a + 3b."
                 ]
             },
-            {
-                level: 1, topic: "3.6 Binomische Formeln", ref: "Nr. 225a",
-                text: "Wende die 1. binomische Formel an (nutze ^2 für hoch 2):",
-                expr: "(x + y)²",
-                answer: ["x^2+2xy+y^2", "x²+2xy+y²"],
-                steps: [
-                    "1. binomische Formel: (a + b)² = a² + 2ab + b²",
-                    "Hier ist a = x und b = y.",
-                    "Ergebnis: x^2 + 2xy + y^2."
-                ]
-            },
 
             // --- STUFE 2: MITTEL ---
-            {
-                level: 2, topic: "3.3 Terme", ref: "Nr. 193",
-                text: "Berechne den Wert des Terms 4x - 10 für x = 2:",
-                expr: "4x - 10  (x = 2)",
-                answer: ["-2"],
-                steps: [
-                    "Setze x = 2 ein: 4 · 2 - 10",
-                    "Punkt vor Strich: 8 - 10 = -2."
-                ]
-            },
             {
                 level: 2, topic: "3.4 Terme addieren/subtrahieren", ref: "Nr. 198c",
                 text: "Löse die Klammer auf und vereinfache:",
                 expr: "12 - (x + 4)",
                 answer: ["8-x", "-x+8"],
                 steps: [
-                    "Minus vor der Klammer ändert die Vorzeichen: 12 - x - 4",
-                    "Zahlen zusammenfassen: 12 - 4 - x = 8 - x."
+                    "Vor der Klammer steht ein Minus – alle Vorzeichen in der Klammer drehen sich um.",
+                    "12 - x - 4",
+                    "Zahlen zusammenfassen: 12 - 4 = 8 → Ergebnis: 8 - x."
                 ]
             },
             {
@@ -387,51 +387,42 @@
                 expr: "12 - (-x + 4)",
                 answer: ["8+x", "x+8"],
                 steps: [
-                    "Minus vor der Klammer dreht alle Vorzeichen um: 12 + x - 4",
-                    "Zahlen zusammenfassen: 8 + x."
+                    "Minus vor der Klammer dreht alle Vorzeichen um: aus -x wird +x, aus +4 wird -4.",
+                    "12 + x - 4",
+                    "Ergebnis: 8 + x."
                 ]
             },
             {
-                level: 2, topic: "3.4 Terme addieren/subtrahieren", ref: "Nr. 200c",
-                text: "Führe die Addition und Subtraktion aus:",
-                expr: "6u⁴ + 4u⁴ - 2u⁴",
-                answer: ["8u^4", "8u⁴"],
-                steps: [
-                    "Gleiche Basis (u) und gleiche Hochzahl (4): 6 + 4 - 2 = 8",
-                    "Ergebnis: 8u^4."
-                ]
-            },
-            {
-                level: 2, topic: "3.5 Terme multiplizieren", ref: "Nr. 213e",
+                level: 2, topic: "3.5 Terme multiplizieren", ref: "Nr. 213a",
                 text: "Multipliziere aus (achte auf Potenzen):",
-                expr: "2x · (x + 2)",
-                answer: ["2x^2+4x", "2x²+4x"],
+                expr: "x · (2x + 3)",
+                answer: ["2x^2+3x", "2x²+3x"],
                 steps: [
-                    "2x · x = 2x²",
-                    "2x · 2 = 4x",
-                    "Ergebnis: 2x^2 + 4x."
+                    "x · 2x = 2x²",
+                    "x · 3 = 3x",
+                    "Ergebnis: 2x^2 + 3x."
                 ]
             },
             {
-                level: 2, topic: "3.5 Terme multiplizieren", ref: "Nr. 215a",
-                text: "Multipliziere die beiden Klammern aus:",
-                expr: "(x + 3) · (y + 2)",
-                answer: ["xy+2x+3y+6"],
+                level: 2, topic: "3.5 Terme multiplizieren", ref: "Nr. 219d",
+                text: "Hebe den größten gemeinsamen Faktor heraus:",
+                expr: "10 + 5x",
+                answer: ["5(2+x)", "5*(2+x)", "5(x+2)", "5*(x+2)"],
                 steps: [
-                    "x · y = xy, x · 2 = 2x",
-                    "3 · y = 3y, 3 · 2 = 6",
-                    "Ergebnis: xy + 2x + 3y + 6."
+                    "Beide Summanden sind durch 5 teilbar.",
+                    "10 : 5 = 2 und 5x : 5 = x.",
+                    "Ergebnis: 5(2 + x)."
                 ]
             },
             {
-                level: 2, topic: "3.5 Terme multiplizieren", ref: "Nr. 219c",
-                text: "Hebe den gemeinsamen Faktor heraus:",
-                expr: "8 + 4a",
-                answer: ["4(2+a)", "4*(2+a)", "4(a+2)", "4*(a+2)"],
+                level: 2, topic: "3.6 Binomische Formeln", ref: "Nr. 225c",
+                text: "Wende die 1. binomische Formel an:",
+                expr: "(a + 2)²",
+                answer: ["a^2+4a+4", "a²+4a+4"],
                 steps: [
-                    "Der größte gemeinsame Faktor von 8 und 4a ist 4.",
-                    "8 : 4 = 2 und 4a : 4 = a.",
-                    "Ergebnis: 4(2+a)."
+                    "Formel: (a + b)² = a² + 2ab + b²",
+                    "a² + 2 · a · 2 + 2²",
+                    "Ergebnis: a^2 + 4a + 4."
                 ]
             },
             {
@@ -440,8 +431,8 @@
                 expr: "(x - 4)²",
                 answer: ["x^2-8x+16", "x²-8x+16"],
                 steps: [
-                    "2. binomische Formel: a² - 2ab + b²",
-                    "a² = x², 2ab = 2 · x · 4 = 8x, b² = 16",
+                    "Formel: (a - b)² = a² - 2ab + b²",
+                    "x² - 2 · x · 4 + 4²",
                     "Ergebnis: x^2 - 8x + 16."
                 ]
             },
@@ -451,68 +442,256 @@
                 expr: "(m + 2)(m - 2)",
                 answer: ["m^2-4", "m²-4"],
                 steps: [
-                    "3. binomische Formel: (a + b)(a - b) = a² - b²",
-                    "Ergebnis: m^2 - 4."
+                    "Formel: (a + b)(a - b) = a² - b²",
+                    "m² - 2² = m^2 - 4."
                 ]
             },
 
-            // --- STUFE 3: PROFI ---
+            // --- NEUE INTERAKTIVE AUFGABENFORMATE (Stufe 1–3) ---
             {
-                level: 3, topic: "3.4 Terme addieren/subtrahieren", ref: "Nr. 205a",
-                text: "Vereinfache den Term mit Brüchen (schreibe z. B. x/24-5y/12):",
-                expr: `<span class="frac"><span class="num">x</span><span class="den">6</span></span> - <span class="frac"><span class="num">y</span><span class="den">4</span></span> - (<span class="frac"><span class="num">x</span><span class="den">8</span></span> + <span class="frac"><span class="num">y</span><span class="den">6</span></span>)`,
-                answer: ["x/24-5y/12", "1/24x-5/12y"],
+                level: 1, type: "mc", topic: "3.3 Terme & Geometrie", ref: "",
+                text: "Was beschreibt der folgende Term?",
+                expr: `<div class="flex flex-col items-center gap-3">
+                    <svg width="150" height="140" viewBox="0 0 150 140" class="mx-auto">
+                        <rect x="35" y="25" width="80" height="80" fill="#fed7cc" stroke="#fb7185" stroke-width="4" rx="2"/>
+                        <text x="75" y="18" text-anchor="middle" font-size="14" font-family="Inter, sans-serif" fill="#334155">a</text>
+                        <text x="75" y="124" text-anchor="middle" font-size="14" font-family="Inter, sans-serif" fill="#334155">a</text>
+                        <text x="20" y="70" text-anchor="middle" font-size="14" font-family="Inter, sans-serif" fill="#334155">a</text>
+                        <text x="130" y="70" text-anchor="middle" font-size="14" font-family="Inter, sans-serif" fill="#334155">a</text>
+                    </svg>
+                    <div class="text-xl font-bold math-font">4 · a</div>
+                </div>`,
+                options: ["Umfang eines Quadrates", "Umfang eines Dreiecks", "Umfang eines Kreises"],
+                answer: ["Umfang eines Quadrates"],
                 steps: [
-                    "Klammer auflösen: x/6 - y/4 - x/8 - y/6",
-                    "x-Terme auf gemeinsamen Nenner 24: (4x - 3x) / 24 = x/24",
-                    "y-Terme auf gemeinsamen Nenner 12: (-3y - 2y) / 12 = -5y/12",
-                    "Ergebnis: x/24 - 5y/12"
+                    "Ein Quadrat hat 4 gleich lange Seiten mit der Länge a.",
+                    "Der Umfang ist die Summe aller 4 Seiten: a + a + a + a = 4 · a."
                 ]
             },
             {
-                level: 3, topic: "3.6 Binomische Formeln", ref: "Nr. 236g",
-                text: "Wende die 2. binomische Formel an (nutze ^2 für hoch 2 und / für Bruch):",
-                expr: `(5 - <span class="frac"><span class="num">x</span><span class="den">2</span></span>)²`,
-                answer: ["25-5x+x^2/4", "25-5x+(x^2)/4"],
+                level: 1, type: "blocks", topic: "3.3 Terme bilden", ref: "",
+                text: "Bilde den Term zu diesem Satz:",
+                expr: "20 Schokoladentafeln werden an 4 Kinder verteilt.",
+                blocks: ["20", ":", "4", "+", "-", "·"],
+                answer: ["20:4"],
                 steps: [
-                    "a² = 5² = 25",
-                    "2ab = 2 · 5 · (x/2) = 5x",
-                    "b² = (x/2)² = x²/4",
-                    "Ergebnis: 25 - 5x + x²/4"
+                    "„verteilt an“ bedeutet eine Division (:).",
+                    "20 Tafeln geteilt durch 4 Kinder ergibt den Term: 20 : 4."
                 ]
             },
             {
-                level: 3, topic: "3.6 Binomische Formeln", ref: "Nr. 237b",
-                text: "Vereinfache so weit wie möglich:",
-                expr: "4xy - [(2x + y)² - 4x²]",
-                answer: ["-y^2", "-y²"],
+                level: 2, type: "mc", topic: "3.3 Terme & Geometrie", ref: "",
+                text: "Was beschreibt der folgende Term?",
+                expr: `<div class="flex flex-col items-center gap-3">
+                    <svg width="190" height="120" viewBox="0 0 190 120" class="mx-auto">
+                        <rect x="25" y="20" width="130" height="68" fill="#d8b4fe" stroke="#a855f7" stroke-width="4" rx="2"/>
+                        <text x="90" y="108" text-anchor="middle" font-size="14" font-family="Inter, sans-serif" fill="#334155">a</text>
+                        <text x="168" y="60" text-anchor="middle" font-size="14" font-family="Inter, sans-serif" fill="#334155">b</text>
+                    </svg>
+                    <div class="text-xl font-bold math-font">2 · (a + b)</div>
+                </div>`,
+                options: ["Flächeninhalt eines Kreises", "Umfang eines Rechtecks", "Umfang eines Dreiecks"],
+                answer: ["Umfang eines Rechtecks"],
                 steps: [
-                    "(2x + y)² = 4x² + 4xy + y²",
-                    "In der eckigen Klammer: 4x² + 4xy + y² - 4x² = 4xy + y²",
-                    "Außen: 4xy - (4xy + y²) = 4xy - 4xy - y² = -y^2."
+                    "Ein Rechteck hat zwei Seiten der Länge a und zwei Seiten der Länge b.",
+                    "Der Umfang ist 2 · a + 2 · b = 2 · (a + b)."
                 ]
             },
             {
-                level: 3, topic: "3.4 Terme addieren/subtrahieren", ref: "Nr. 203c",
-                text: "Löse die Klammern von innen nach außen auf und vereinfache:",
-                expr: "{(2x + 4) - (3x - 4)} + [-(x + 1) - (x - 1)]",
-                answer: ["-3x+8", "8-3x"],
+                level: 2, type: "match", topic: "3.3 Zahlen & Beschreibungen", ref: "",
+                text: "Ordne die Zahlen den richtigen Beschreibungen zu.",
+                expr: "Finde alle 5 richtigen Paare!",
+                pairs: [
+                    { left: "x ist eine Dezimalzahl.", right: "3,7" },
+                    { left: "x ist ein gemeinsamer Teiler von 16 und 24.", right: "4" },
+                    { left: "x ist ein ganzzahliges Vielfaches von 3.", right: "33" },
+                    { left: "x ist eine Primzahl.", right: "19" },
+                    { left: "x ist ein Viertel von 40.", right: "10" }
+                ],
+                answer: ["Alle Paare richtig zugeordnet"],
                 steps: [
-                    "Erste geschweifte Klammer: 2x + 4 - 3x + 4 = -x + 8",
-                    "Zweite eckige Klammer: -x - 1 - x + 1 = -2x",
-                    "Zusammenfassen: -x + 8 - 2x = -3x + 8."
+                    "3,7 hat ein Komma → Dezimalzahl.",
+                    "16 : 4 = 4 und 24 : 4 = 6 → 4 ist gemeinsamer Teiler.",
+                    "33 : 3 = 11 → ganzzahliges Vielfaches von 3.",
+                    "19 ist nur durch 1 und 19 teilbar → Primzahl.",
+                    "40 : 4 = 10 → ein Viertel von 40."
+                ]
+            },
+            {
+                level: 3, type: "match", topic: "3.3 Terme zuordnen", ref: "",
+                text: "Ordne jedem Satz den richtigen Term zu.",
+                expr: "Finde alle 4 richtigen Paare!",
+                pairs: [
+                    { left: "Alva isst halb so viele Bonbons wie Lara.", right: "x : 2" },
+                    { left: "Fabian ist doppelt so alt wie Jennifer.", right: "2 · x" },
+                    { left: "Kathrin hat 3 Schildkröten und dreimal so viele Katzen.", right: "3 + 3 · 3" },
+                    { left: "Claudia ist dreimal so alt wie Erik und Dennis zusammen.", right: "3 · (x + y)" }
+                ],
+                answer: ["Alle Paare richtig zugeordnet"],
+                steps: [
+                    "„halb so viele“ → x : 2.",
+                    "„doppelt so alt“ → 2 · x.",
+                    "3 Schildkröten + dreimal 3 Katzen → 3 + 3 · 3.",
+                    "Summe von Erik (x) und Dennis (y) mal 3 → 3 · (x + y)."
+                ]
+            },
+            {
+                level: 3, topic: "3.5 Terme multiplizieren", ref: "Nr. 215a",
+                text: "Multipliziere die beiden Klammern aus und fasse zusammen:",
+                expr: "(x + 3) · (x + 2)",
+                answer: ["x^2+5x+6", "x²+5x+6"],
+                steps: [
+                    "Jeden Term der ersten Klammer mit jedem der zweiten multiplizieren: x² + 2x + 3x + 6",
+                    "Zusammenfassen: 2x + 3x = 5x",
+                    "Ergebnis: x^2 + 5x + 6."
                 ]
             },
             {
                 level: 3, topic: "3.6 Binomische Formeln", ref: "Nr. 232a",
                 text: "Welches Binom wurde hier quadriert? (z. B. (a+b)^2)",
                 expr: "49a² + 14ab + b²",
-                answer: ["(7a+b)^2", "(7a+b)²"],
+                answer: ["(7a+b)^2", "(7a+b)²", "(b+7a)^2"],
                 steps: [
-                    "Wurzel aus 49a² = 7a",
-                    "Wurzel aus b² = b",
-                    "Probe Mittelterm: 2 · 7a · b = 14ab ✓",
-                    "Ergebnis: (7a+b)^2."
+                    "Wurzel aus 49a² ist 7a.",
+                    "Wurzel aus b² ist b.",
+                    "Prüfe den Mittelterm: 2 · 7a · b = 14ab (stimmt!).",
+                    "Ergebnis: (7a + b)^2."
+                ]
+            },
+            {
+                level: 3, topic: "3.6 Binomische Formeln", ref: "Nr. 233a",
+                text: "Vereinfache den Term so weit wie möglich:",
+                expr: "(x + y)² + (x - y)²",
+                answer: ["2x^2+2y^2", "2x²+2y²"],
+                steps: [
+                    "Erstes Binom: x² + 2xy + y²",
+                    "Zweites Binom: x² - 2xy + y²",
+                    "Addieren: +2xy und -2xy fallen weg → 2x^2 + 2y^2."
+                ]
+            },
+            {
+                level: 3, topic: "3.6 Binomische Formeln", ref: "Nr. 236g",
+                text: "Berechne mit Hilfe der binomischen Formel:",
+                expr: `(5 - <span class="frac"><span class="num">x</span><span class="den">2</span></span>)²`,
+                answer: ["25-5x+x^2/4", "25-5x+1/4x^2"],
+                steps: [
+                    "2. binomische Formel: 5² - 2 · 5 · (x/2) + (x/2)²",
+                    "5² = 25",
+                    "2 · 5 · (x/2) = 5x",
+                    "(x/2)² = x^2/4 → Ergebnis: 25 - 5x + x^2/4."
+                ]
+            },
+
+            // --- STUFE 4: FORTGESCHRITTEN (Klammern, Ausmultiplizieren, Zusammenfassen) ---
+            {
+                level: 4, topic: "Terme vereinfachen", ref: "",
+                text: "Löse die Klammern auf und fasse so weit wie möglich zusammen:",
+                expr: "5a - (2a - 3b) + 4b",
+                answer: ["3a+7b", "7b+3a"],
+                steps: [
+                    "Minus vor der Klammer dreht alle Vorzeichen in der Klammer um: 5a - 2a + 3b + 4b.",
+                    "Gleiche Variablen zusammenfassen: 5a - 2a = 3a und 3b + 4b = 7b.",
+                    "Ergebnis: 3a + 7b."
+                ]
+            },
+            {
+                level: 4, topic: "Terme vereinfachen", ref: "",
+                text: "Multipliziere aus und vereinfache:",
+                expr: "3(2x + 4) - 2(x - 5)",
+                answer: ["4x+22", "22+4x"],
+                steps: [
+                    "Erste Klammer: 3 · 2x + 3 · 4 = 6x + 12.",
+                    "Zweite Klammer (Minus beachten!): -2 · x - 2 · (-5) = -2x + 10.",
+                    "Zusammenfassen: 6x - 2x = 4x und 12 + 10 = 22 → Ergebnis: 4x + 22."
+                ]
+            },
+            {
+                level: 4, topic: "Terme vereinfachen", ref: "",
+                text: "Vereinfache den Term (achte auf die Potenzen):",
+                expr: "4x² - 3x + 2x² + 7x - 5",
+                answer: ["6x^2+4x-5", "6x²+4x-5"],
+                steps: [
+                    "Ordne nach Potenzen: (4x² + 2x²) + (-3x + 7x) - 5.",
+                    "x²-Terme: 6x².",
+                    "x-Terme: +4x. Zahl: -5 → Ergebnis: 6x^2 + 4x - 5."
+                ]
+            },
+            {
+                level: 4, topic: "Terme vereinfachen", ref: "",
+                text: "Multipliziere aus und fasse zusammen:",
+                expr: "2x(3x - 1) - 4x² + 5x",
+                answer: ["2x^2+3x", "2x²+3x"],
+                steps: [
+                    "Ausmultiplizieren: 6x² - 2x - 4x² + 5x.",
+                    "x²-Terme: 6x² - 4x² = 2x².",
+                    "x-Terme: -2x + 5x = +3x → Ergebnis: 2x^2 + 3x."
+                ]
+            },
+            {
+                level: 4, topic: "Terme vereinfachen", ref: "",
+                text: "Löse die Klammern von innen nach außen auf:",
+                expr: "8x - [2x + (3x - 4)]",
+                answer: ["3x+4", "4+3x"],
+                steps: [
+                    "Innere Klammer (Plus davor): 8x - [2x + 3x - 4] = 8x - [5x - 4].",
+                    "Eckige Klammer (Minus davor): 8x - 5x + 4.",
+                    "Zusammenfassen: 3x + 4."
+                ]
+            },
+
+            // --- STUFE 5: MEISTER (Verschachtelte Klammern, Doppelklammern, Brüche) ---
+            {
+                level: 5, topic: "Meister: Doppelklammern", ref: "",
+                text: "Multipliziere aus und fasse zusammen:",
+                expr: "(2x + 3)(x - 4) + 5x",
+                answer: ["2x^2-12", "2x²-12"],
+                steps: [
+                    "Doppelklammer: 2x·x + 2x·(-4) + 3·x + 3·(-4) = 2x² - 8x + 3x - 12 = 2x² - 5x - 12.",
+                    "Addiere +5x: -5x + 5x fällt weg.",
+                    "Ergebnis: 2x^2 - 12."
+                ]
+            },
+            {
+                level: 5, topic: "Meister: Binome kombinieren", ref: "",
+                text: "Vereinfache den Term so weit wie möglich:",
+                expr: "(3x - 2)² - (x + 2)(x - 2)",
+                answer: ["8x^2-12x+8", "8x²-12x+8"],
+                steps: [
+                    "1. Teil (2. binomische Formel): 9x² - 12x + 4.",
+                    "2. Teil (3. binomische Formel): x² - 4.",
+                    "Subtrahieren (Klammer!): 9x² - 12x + 4 - (x² - 4) = 9x² - 12x + 4 - x² + 4 = 8x^2 - 12x + 8."
+                ]
+            },
+            {
+                level: 5, topic: "Meister: Brüche vereinfachen", ref: "",
+                text: "Fasse die Bruchterme zusammen:",
+                expr: `<span class="frac"><span class="num">x</span><span class="den">2</span></span> + <span class="frac"><span class="num">x</span><span class="den">4</span></span> - <span class="frac"><span class="num">x</span><span class="den">4</span></span>`,
+                answer: ["x/2", "1/2x", "0,5x", "0.5x"],
+                steps: [
+                    "+ x/4 und - x/4 heben sich gegenseitig auf.",
+                    "Es bleibt nur x/2 übrig."
+                ]
+            },
+            {
+                level: 5, topic: "Meister: Verschachtelte Klammern", ref: "",
+                text: "Löse alle Klammern auf und vereinfache:",
+                expr: "10a - {4a - [2a - (a + 3)]}",
+                answer: ["7a-3", "-3+7a"],
+                steps: [
+                    "Innere runde Klammer: 2a - (a + 3) = 2a - a - 3 = a - 3.",
+                    "Eckige Klammer: 4a - [a - 3] = 4a - a + 3 = 3a + 3.",
+                    "Geschweifte Klammer: 10a - {3a + 3} = 10a - 3a - 3 = 7a - 3."
+                ]
+            },
+            {
+                level: 5, topic: "Meister: Herausheben", ref: "",
+                text: "Hebe den größten gemeinsamen Faktor heraus:",
+                expr: "12x³ - 8x² + 4x",
+                answer: ["4x(3x^2-2x+1)", "4x*(3x^2-2x+1)", "4x(3x²-2x+1)"],
+                steps: [
+                    "Die Zahlen 12, 8 und 4 haben den gemeinsamen Teiler 4.",
+                    "Alle Terme enthalten mindestens einmal die Variable x.",
+                    "Also heben wir 4x heraus: 4x(3x^2 - 2x + 1)."
                 ]
             }
         ];
@@ -534,101 +713,134 @@
         let firstTryCorrect = 0;
         let solvedCount = 0;
 
-        // Hilfsfunktion für Zufallszahlen
-        function randInt(min, max) {
-            return Math.floor(Math.random() * (max - min + 1)) + min;
+        // Zustand für interaktive Formate (Blöcke & Zuordnung)
+        let selectedBlocks = [];
+        let matchSelectedLeft = null;
+        let matchedPairsCount = 0;
+
+        // Symbol aus dem Potenzen-Editor an der Cursor-Position einfügen
+        function insertSymbol(symbol) {
+            const input = document.getElementById('input-answer');
+            if (!input || input.disabled) return;
+            const start = input.selectionStart || 0;
+            const end = input.selectionEnd || 0;
+            const text = input.value;
+            input.value = text.substring(0, start) + symbol + text.substring(end);
+            input.selectionStart = input.selectionEnd = start + symbol.length;
+            input.focus();
         }
 
-        // Zufallsgenerator für Stufe 1 (bei jedem Login neue Aufgaben)
+        // Zufallsgenerator für Stufe 1 (bei jedem Login neue Aufgaben, Variablen, Rechenzeichen & Koeffizienten)
         function generateLevel1Questions() {
             const generated = [];
+            const vars = ["a", "b", "m", "n", "x", "y"];
+            const pickVar = () => vars[randInt(0, vars.length - 1)];
 
-            // 1. Bruchnenner-Ausschluss (Typ 190a): a / (b*x - b*c)
+            // 1. Bruchnenner-Ausschluss (Typ 190a): a / (b*v ± b*c)
+            const v1 = pickVar();
             const c1 = randInt(2, 6);
             const b1 = randInt(2, 5);
             const a1 = randInt(1, 9);
+            const op1 = Math.random() < 0.5 ? "-" : "+";
+            const ans1 = op1 === "-" ? c1 : -c1;
             generated.push({
-                level: 1, topic: "3.3 Terme", ref: "Nr. 190a (Zufall)",
-                text: "Welche Zahl darf bei diesem Term für x NICHT eingesetzt werden? (Gib nur die Zahl ein)",
-                expr: `<span class="frac"><span class="num">${a1}</span><span class="den">${b1}x - ${b1 * c1}</span></span>`,
-                answer: [String(c1)],
+                level: 1, topic: "3.3 Terme", ref: "",
+                text: `Welche Zahl darf bei diesem Term für ${v1} NICHT eingesetzt werden? (Gib nur die Zahl ein)`,
+                expr: `<span class="frac"><span class="num">${a1}</span><span class="den">${b1}${v1} ${op1} ${b1 * c1}</span></span>`,
+                answer: [String(ans1)],
                 steps: [
                     "Der Nenner eines Bruchs darf niemals Null sein.",
-                    `Setze den Nenner gleich 0: ${b1}x - ${b1 * c1} = 0`,
-                    `Addiere ${b1 * c1}: ${b1}x = ${b1 * c1}`,
-                    `Dividiere durch ${b1}: x = ${c1}.`
+                    `Setze den Nenner gleich 0: ${b1}${v1} ${op1} ${b1 * c1} = 0`,
+                    `${op1 === "-" ? "Addiere" : "Subtrahiere"} ${b1 * c1}: ${b1}${v1} = ${op1 === "-" ? b1 * c1 : -b1 * c1}`,
+                    `Dividiere durch ${b1}: ${v1} = ${ans1}.`
                 ]
             });
 
-            // 2. Bruchnenner-Ausschluss (Typ 190b): a / (x + c)
+            // 2. Bruchnenner-Ausschluss (Typ 190b): a / (v ± c)
+            const v2 = pickVar();
             const a2 = randInt(2, 9);
             const c2 = randInt(2, 8);
+            const op2 = Math.random() < 0.5 ? "+" : "-";
+            const ans2 = op2 === "+" ? -c2 : c2;
             generated.push({
-                level: 1, topic: "3.3 Terme", ref: "Nr. 190b (Zufall)",
-                text: "Welche Zahl darf bei diesem Term für x NICHT eingesetzt werden? (Gib nur die Zahl ein)",
-                expr: `<span class="frac"><span class="num">${a2}</span><span class="den">x + ${c2}</span></span>`,
-                answer: [String(-c2)],
+                level: 1, topic: "3.3 Terme", ref: "",
+                text: `Welche Zahl darf bei diesem Term für ${v2} NICHT eingesetzt werden? (Gib nur die Zahl ein)`,
+                expr: `<span class="frac"><span class="num">${a2}</span><span class="den">${v2} ${op2} ${c2}</span></span>`,
+                answer: [String(ans2)],
                 steps: [
-                    `Der Nenner darf nicht 0 sein: x + ${c2} = 0`,
-                    `Subtrahiere ${c2} auf beiden Seiten: x = -${c2}.`
+                    `Der Nenner darf nicht 0 sein: ${v2} ${op2} ${c2} = 0`,
+                    `${op2 === "+" ? "Subtrahiere" : "Addiere"} ${c2} auf beiden Seiten: ${v2} = ${ans2}.`
                 ]
             });
 
-            // 3. Einsetzen (Typ 191b): m * (x - s)
+            // 3. Einsetzen (Typ 191b): m * (v ± s)
+            const v3 = pickVar();
             const m3 = randInt(2, 6);
-            const s3 = randInt(1, 5);
+            const s3 = randInt(1, 6);
+            const op3 = Math.random() < 0.5 ? "-" : "+";
             const x3 = randInt(s3 + 2, s3 + 9);
-            const res3 = m3 * (x3 - s3);
+            const inner3 = op3 === "-" ? (x3 - s3) : (x3 + s3);
+            const res3 = m3 * inner3;
             generated.push({
-                level: 1, topic: "3.3 Terme", ref: "Nr. 191b (Zufall)",
-                text: `Setze für x = ${x3} ein und berechne den Wert des Terms:`,
-                expr: `${m3} · (x - ${s3})`,
+                level: 1, topic: "3.3 Terme", ref: "",
+                text: `Setze für ${v3} = ${x3} ein und berechne den Wert des Terms:`,
+                expr: `${m3} · (${v3} ${op3} ${s3})`,
                 answer: [String(res3)],
                 steps: [
-                    `Setze ${x3} für x ein: ${m3} · (${x3} - ${s3})`,
-                    `Zuerst die Klammer: ${x3} - ${s3} = ${x3 - s3}`,
-                    `Dann multiplizieren: ${m3} · ${x3 - s3} = ${res3}.`
+                    `Setze ${x3} für ${v3} ein: ${m3} · (${x3} ${op3} ${s3})`,
+                    `Zuerst die Klammer: ${x3} ${op3} ${s3} = ${inner3}`,
+                    `Dann multiplizieren: ${m3} · ${inner3} = ${res3}.`
                 ]
             });
 
-            // 4. Addieren gleicher Variablen (Typ 197a)
-            const vars = ["a", "b", "m", "n", "x", "y"];
-            const v4 = vars[randInt(0, vars.length - 1)];
-            const count4 = randInt(3, 5);
+            // 4. Addieren gleicher Variablen mit Potenz
+            const v4 = pickVar();
+            const exp4 = randInt(2, 3);
+            const sup4 = exp4 === 2 ? "²" : "³";
+            const k4a = randInt(2, 5);
+            const k4b = randInt(1, 4);
+            const op4 = Math.random() < 0.5 ? "+" : "-";
+            const res4 = op4 === "+" ? (k4a + k4b) : (k4a - k4b);
             generated.push({
-                level: 1, topic: "3.4 Terme addieren/subtrahieren", ref: "Nr. 197a (Zufall)",
+                level: 1, topic: "3.4 Terme addieren/subtrahieren", ref: "",
                 text: "Vereinfache den Term:",
-                expr: Array(count4).fill(v4).join(" + "),
-                answer: [`${count4}${v4}`],
+                expr: `${k4a}${v4}${sup4} ${op4} ${k4b === 1 ? "" : k4b}${v4}${sup4}`,
+                answer: [
+                    res4 === 1 ? `${v4}^${exp4}` : res4 === -1 ? `-${v4}^${exp4}` : `${res4}${v4}^${exp4}`,
+                    res4 === 1 ? `${v4}${sup4}` : res4 === -1 ? `-${v4}${sup4}` : `${res4}${v4}${sup4}`
+                ],
                 steps: [
-                    `Alle Variablen sind gleich (${v4}).`,
-                    `Zähle zusammen: ${count4} · ${v4} = ${count4}${v4}.`
+                    `Gleiche Variable (${v4}) und gleiche Hochzahl (${exp4}).`,
+                    `Rechne die Koeffizienten zusammen: ${k4a} ${op4} ${k4b} = ${res4}.`,
+                    `Ergebnis: ${res4}${v4}^${exp4}.`
                 ]
             });
 
-            // 5. Vereinfachen (Typ 197e): p*x + y - q*x + r*x
-            const p5 = randInt(3, 7);
+            // 5. Vereinfachen (Typ 197e): p*v1 + y - q*v1 + r*v1
+            const v5 = "x";
+            const w5 = "y";
+            const p5 = randInt(3, 8);
             const q5 = randInt(1, p5 - 1);
             const r5 = randInt(1, 5);
             const sum5 = p5 - q5 + r5;
             generated.push({
-                level: 1, topic: "3.4 Terme addieren/subtrahieren", ref: "Nr. 197e (Zufall)",
+                level: 1, topic: "3.4 Terme addieren/subtrahieren", ref: "",
                 text: "Vereinfache den Term:",
-                expr: `${p5}x + y - ${q5 === 1 ? "" : q5}x + ${r5 === 1 ? "" : r5}x`,
-                answer: [`${sum5}x+y`, `y+${sum5}x`],
+                expr: `${p5}${v5} + ${w5} - ${q5 === 1 ? "" : q5}${v5} + ${r5 === 1 ? "" : r5}${v5}`,
+                answer: [`${sum5}${v5}+${w5}`, `${w5}+${sum5}${v5}`],
                 steps: [
-                    `Ordne nach gleichen Variablen: ${p5}x - ${q5 === 1 ? "" : q5}x + ${r5 === 1 ? "" : r5}x + y`,
-                    `Rechne die x-Terme zusammen: ${p5} - ${q5} + ${r5} = ${sum5}x`,
-                    `Ergebnis: ${sum5}x + y.`
+                    `Ordne nach gleichen Variablen: ${p5}${v5} - ${q5 === 1 ? "" : q5}${v5} + ${r5 === 1 ? "" : r5}${v5} + ${w5}`,
+                    `Rechne die ${v5}-Terme zusammen: ${p5} - ${q5} + ${r5} = ${sum5}${v5}`,
+                    `Ergebnis: ${sum5}${v5} + ${w5}.`
                 ]
             });
 
             // 6. Multiplizieren (Typ 211a): m * v * n
             const m6 = randInt(2, 9);
             const n6 = randInt(2, 9);
-            const v6 = vars[randInt(0, vars.length - 1)];
+            const v6 = pickVar();
             generated.push({
-                level: 1, topic: "3.5 Terme multiplizieren", ref: "Nr. 211a (Zufall)",
+                level: 1, topic: "3.5 Terme multiplizieren", ref: "",
                 text: "Multipliziere und ordne:",
                 expr: `${m6} · ${v6} · ${n6}`,
                 answer: [`${m6 * n6}${v6}`],
@@ -638,30 +850,38 @@
                 ]
             });
 
-            // 7. Ausmultiplizieren (Typ 212a): k * (a + b)
+            // 7. Ausmultiplizieren (Typ 212a): k * (a ± b)
             const k7 = randInt(2, 8);
+            const op7 = Math.random() < 0.5 ? "+" : "-";
             generated.push({
-                level: 1, topic: "3.5 Terme multiplizieren", ref: "Nr. 212a (Zufall)",
+                level: 1, topic: "3.5 Terme multiplizieren", ref: "",
                 text: "Multipliziere die Klammer aus:",
-                expr: `${k7} · (a + b)`,
-                answer: [`${k7}a+${k7}b`],
+                expr: `${k7} · (a ${op7} b)`,
+                answer: [`${k7}a${op7}${k7}b`],
                 steps: [
-                    `Verteilungsgesetz: ${k7} · a + ${k7} · b`,
-                    `Ergebnis: ${k7}a + ${k7}b.`
+                    `Verteilungsgesetz: ${k7} · a ${op7} ${k7} · b`,
+                    `Ergebnis: ${k7}a ${op7} ${k7}b.`
                 ]
             });
 
-            // 8. 1. Binomische Formel (Typ 225): (x + b)^2
-            const b8 = randInt(1, 7);
+            // 8. Binomische Formel (1. oder 2.) mit zufälligem Koeffizienten
+            const v8 = pickVar();
+            const k8 = randInt(1, 3);
+            const b8 = randInt(1, 6);
+            const op8 = Math.random() < 0.5 ? "+" : "-";
+            const aTerm8 = k8 === 1 ? v8 : `${k8}${v8}`;
+            const aSq8 = k8 * k8 === 1 ? `${v8}^2` : `${k8 * k8}${v8}^2`;
+            const mid = 2 * k8 * b8;
+            const b2 = b8 * b8;
             generated.push({
-                level: 1, topic: "3.6 Binomische Formeln", ref: "Nr. 225 (Zufall)",
-                text: "Wende die 1. binomische Formel an (nutze ^2 für hoch 2):",
-                expr: `(x + ${b8})²`,
-                answer: [`x^2+${2 * b8}x+${b8 * b8}`, `x²+${2 * b8}x+${b8 * b8}`],
+                level: 1, topic: "3.6 Binomische Formeln", ref: "",
+                text: `Wende die ${op8 === "+" ? "1." : "2."} binomische Formel an:`,
+                expr: `(${aTerm8} ${op8} ${b8})²`,
+                answer: [`${aSq8}${op8}${mid}${v8}+${b2}`, `${aSq8.replace('^2','²')}${op8}${mid}${v8}+${b2}`],
                 steps: [
-                    "1. binomische Formel: (a + b)² = a² + 2ab + b²",
-                    `Hier ist a = x und b = ${b8}.`,
-                    `Ergebnis: x^2 + ${2 * b8}x + ${b8 * b8}.`
+                    `${op8 === "+" ? "1." : "2."} binomische Formel: (a ${op8} b)² = a² ${op8} 2ab + b²`,
+                    `Hier ist a = ${aTerm8} und b = ${b8}.`,
+                    `Ergebnis: ${aSq8} ${op8} ${mid}${v8} + ${b2}.`
                 ]
             });
 
@@ -818,7 +1038,6 @@
             attempts = 0;
 
             document.getElementById('q-topic').textContent = currentQuestion.topic;
-            document.getElementById('q-ref').textContent = `Schulbuch ${currentQuestion.ref}`;
             document.getElementById('q-text').textContent = currentQuestion.text;
             document.getElementById('q-expression').innerHTML = currentQuestion.expr;
             document.getElementById('retry-badge').classList.toggle('hidden', !isRetryRound);
@@ -826,71 +1045,214 @@
             const remaining = queue.length + retryQueue.length + 1;
             document.getElementById('q-counter').textContent = isRetryRound ? `Wiederholung (${remaining} offen)` : `Noch ${remaining} Aufgaben`;
 
-            const input = document.getElementById('input-answer');
-            input.value = "";
-            input.disabled = false;
-            input.focus();
+            const inputArea = document.getElementById('input-area');
+            const mcArea = document.getElementById('mc-area');
+            const blocksArea = document.getElementById('blocks-area');
+            const matchArea = document.getElementById('match-area');
+            inputArea.classList.add('hidden');
+            mcArea.classList.add('hidden');
+            blocksArea.classList.add('hidden');
+            matchArea.classList.add('hidden');
 
-            document.getElementById('btn-check').classList.remove('hidden');
+            const qType = currentQuestion.type || "text";
+            if (qType === "text") {
+                inputArea.classList.remove('hidden');
+                const input = document.getElementById('input-answer');
+                input.value = "";
+                input.disabled = false;
+                input.focus();
+                document.getElementById('btn-check').classList.remove('hidden');
+            } else if (qType === "mc") {
+                mcArea.classList.remove('hidden');
+                mcArea.innerHTML = currentQuestion.options.map(opt => `
+                    <button type="button" onclick="checkMCAnswer('${opt.replace(/'/g, "\\'")}', this)"
+                            class="px-4 py-3.5 bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 text-slate-800 font-bold rounded-xl border border-slate-200 transition active:scale-95 text-sm">
+                        ${opt}
+                    </button>
+                `).join('');
+            } else if (qType === "blocks") {
+                blocksArea.classList.remove('hidden');
+                selectedBlocks = [];
+                renderBlocks();
+                document.getElementById('btn-check-blocks').classList.remove('hidden');
+            } else if (qType === "match") {
+                matchArea.classList.remove('hidden');
+                matchSelectedLeft = null;
+                matchedPairsCount = 0;
+                renderMatchGame();
+            }
+
             document.getElementById('btn-next').classList.add('hidden');
             document.getElementById('feedback-box').classList.add('hidden');
             document.getElementById('help-box').classList.add('hidden');
             saveProgress();
         }
 
-        function checkAnswer() {
-            const inputEl = document.getElementById('input-answer');
-            const userVal = normalize(inputEl.value);
-            if (!userVal) return;
+        // --- MULTIPLE-CHOICE LOGIK ---
+        function checkMCAnswer(selectedOption, btnEl) {
+            if (document.getElementById('btn-next').classList.contains('hidden') === false) return;
+            const isCorrect = normalize(selectedOption) === normalize(currentQuestion.answer[0]);
+            if (isCorrect) {
+                btnEl.classList.add('bg-emerald-500', 'text-white', 'border-emerald-600');
+                handleCorrectAnswer();
+            } else {
+                btnEl.classList.add('bg-rose-100', 'text-rose-700', 'border-rose-300');
+                handleWrongAnswer();
+            }
+        }
 
-            const isCorrect = currentQuestion.answer.some(ans => normalize(ans) === userVal);
+        // --- TERM-BAUKASTEN LOGIK ---
+        function renderBlocks() {
+            const dropzone = document.getElementById('blocks-dropzone');
+            const pool = document.getElementById('blocks-pool');
+            if (selectedBlocks.length === 0) {
+                dropzone.innerHTML = `<span class="text-sm text-slate-400">Klicke die Blöcke unten in der richtigen Reihenfolge an.</span>`;
+            } else {
+                dropzone.innerHTML = selectedBlocks.map((b, idx) => `
+                    <button type="button" onclick="removeBlock(${idx})"
+                            class="px-4 py-2 bg-indigo-600 text-white font-bold math-font rounded-xl shadow hover:bg-indigo-700 transition">
+                        ${b}
+                    </button>
+                `).join('');
+            }
+            pool.innerHTML = currentQuestion.blocks.map(b => `
+                <button type="button" onclick="addBlock('${b.replace(/'/g, "\\'")}')"
+                        class="px-4 py-2 bg-slate-100 hover:bg-indigo-100 text-slate-800 font-bold math-font rounded-xl border border-slate-200 transition active:scale-95">
+                    ${b}
+                </button>
+            `).join('');
+        }
+
+        function addBlock(b) {
+            if (document.getElementById('btn-next').classList.contains('hidden') === false) return;
+            selectedBlocks.push(b);
+            renderBlocks();
+        }
+
+        function removeBlock(idx) {
+            if (document.getElementById('btn-next').classList.contains('hidden') === false) return;
+            selectedBlocks.splice(idx, 1);
+            renderBlocks();
+        }
+
+        function resetBlocks() {
+            selectedBlocks = [];
+            renderBlocks();
+        }
+
+        function checkBlocksAnswer() {
+            const combined = normalize(selectedBlocks.join(''));
+            if (!combined) return;
+            const isCorrect = currentQuestion.answer.some(ans => normalize(ans) === combined);
+            if (isCorrect) {
+                document.getElementById('btn-check-blocks').classList.add('hidden');
+                handleCorrectAnswer();
+            } else {
+                handleWrongAnswer();
+            }
+        }
+
+        // --- ZUORDNUNGS-LOGIK ---
+        function renderMatchGame() {
+            const leftEl = document.getElementById('match-left');
+            const rightEl = document.getElementById('match-right');
+            const leftItems = currentQuestion.pairs.map((p, i) => ({ text: p.left, idx: i }));
+            const rightItems = currentQuestion.pairs.map((p, i) => ({ text: p.right, idx: i }));
+            // Rechte Seite mischen
+            for (let i = rightItems.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [rightItems[i], rightItems[j]] = [rightItems[j], rightItems[i]];
+            }
+            leftEl.innerHTML = leftItems.map(item => `
+                <button type="button" data-match-left="${item.idx}" onclick="selectMatchLeft(${item.idx}, this)"
+                        class="w-full text-left px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-indigo-50 text-sm font-medium transition">
+                    ${item.text}
+                </button>
+            `).join('');
+            rightEl.innerHTML = rightItems.map(item => `
+                <button type="button" data-match-right="${item.idx}" onclick="selectMatchRight(${item.idx}, this)"
+                        class="w-full text-center px-4 py-3 rounded-xl border border-slate-200 bg-white hover:bg-indigo-50 text-sm font-bold math-font transition">
+                    ${item.text}
+                </button>
+            `).join('');
+        }
+
+        function selectMatchLeft(idx, btnEl) {
+            if (btnEl.disabled) return;
+            document.querySelectorAll('[data-match-left]').forEach(el => {
+                if (!el.disabled) el.classList.remove('ring-2', 'ring-indigo-500', 'bg-indigo-50');
+            });
+            matchSelectedLeft = idx;
+            btnEl.classList.add('ring-2', 'ring-indigo-500', 'bg-indigo-50');
+        }
+
+        function selectMatchRight(idx, btnEl) {
+            if (btnEl.disabled || matchSelectedLeft === null) return;
+            const leftBtn = document.querySelector(`[data-match-left="${matchSelectedLeft}"]`);
+            if (matchSelectedLeft === idx) {
+                leftBtn.disabled = true;
+                btnEl.disabled = true;
+                leftBtn.className = "w-full text-left px-4 py-3 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-800 text-sm font-bold opacity-80";
+                btnEl.className = "w-full text-center px-4 py-3 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-800 text-sm font-bold math-font opacity-80";
+                matchSelectedLeft = null;
+                matchedPairsCount++;
+                if (matchedPairsCount === currentQuestion.pairs.length) {
+                    handleCorrectAnswer();
+                }
+            } else {
+                leftBtn.classList.remove('ring-2', 'ring-indigo-500', 'bg-indigo-50');
+                matchSelectedLeft = null;
+                handleWrongAnswer();
+            }
+        }
+
+        // Gemeinsame Auswertungsfunktionen
+        function handleCorrectAnswer() {
+            streak++;
+            const earnedXP = attempts === 0 ? 20 : 10;
+            xp += earnedXP;
+            if (attempts === 0 && !isRetryRound) firstTryCorrect++;
+            solvedCount++;
+
+            const fb = document.getElementById('feedback-box');
+            fb.className = "mt-5 p-4 rounded-2xl border text-sm font-bold bg-emerald-50 border-emerald-200 text-emerald-800 fade-in";
+            fb.innerHTML = `✅ Super! Richtig gelöst! <span class="ml-1 text-emerald-600">+${earnedXP} XP</span>`;
+            fb.classList.remove('hidden');
+
+            document.getElementById('btn-check').classList.add('hidden');
+            document.getElementById('btn-next').classList.remove('hidden');
+            updateStatsUI();
+            saveProgress();
+        }
+
+        function handleWrongAnswer() {
+            attempts++;
+            streak = 0;
+            updateStatsUI();
             const fb = document.getElementById('feedback-box');
 
-            if (isCorrect) {
-                streak++;
-                const earnedXP = attempts === 0 ? 20 : 10;
-                xp += earnedXP;
-                if (attempts === 0 && !isRetryRound) firstTryCorrect++;
-                solvedCount++;
-
-                fb.className = "mt-5 p-4 rounded-2xl border text-sm font-bold bg-emerald-50 border-emerald-200 text-emerald-800 fade-in";
-                fb.innerHTML = `✅ Super! Richtig gelöst! <span class="ml-1 text-emerald-600">+${earnedXP} XP</span>`;
+            if (attempts < 3) {
+                fb.className = "mt-5 p-4 rounded-2xl border text-sm font-bold bg-rose-50 border-rose-200 text-rose-700 fade-in";
+                fb.textContent = `❌ Leider noch nicht richtig. Versuch ${attempts} von 3.`;
+                fb.classList.remove('hidden');
+            } else {
+                fb.className = "mt-5 p-4 rounded-2xl border text-sm font-bold bg-rose-50 border-rose-200 text-rose-700 fade-in";
+                fb.textContent = "❌ 3. Fehlversuch – schau dir die Schritt-für-Schritt Hilfe an. Die Aufgabe kommt am Ende nochmal!";
                 fb.classList.remove('hidden');
 
-                inputEl.disabled = true;
-                document.getElementById('btn-check').classList.add('hidden');
-                document.getElementById('btn-next').classList.remove('hidden');
-                updateStatsUI();
-                saveProgress();
-            } else {
-                attempts++;
-                streak = 0;
-                updateStatsUI();
+                const stepsEl = document.getElementById('help-steps');
+                stepsEl.innerHTML = currentQuestion.steps.map(s => `<li>${s}</li>`).join('');
+                document.getElementById('help-solution').textContent = currentQuestion.answer[0];
+                document.getElementById('help-box').classList.remove('hidden');
 
-                if (attempts < 3) {
-                    fb.className = "mt-5 p-4 rounded-2xl border text-sm font-bold bg-rose-50 border-rose-200 text-rose-700 fade-in";
-                    fb.textContent = `❌ Leider noch nicht richtig. Versuch ${attempts} von 3.`;
-                    fb.classList.remove('hidden');
-                } else {
-                    // 3. Fehlversuch -> Schritt-für-Schritt-Hilfe zeigen & für Wiederholung merken
-                    fb.className = "mt-5 p-4 rounded-2xl border text-sm font-bold bg-rose-50 border-rose-200 text-rose-700 fade-in";
-                    fb.textContent = "❌ 3. Fehlversuch – schau dir die Schritt-für-Schritt Hilfe an. Die Aufgabe kommt am Ende nochmal!";
-                    fb.classList.remove('hidden');
-
-                    const stepsEl = document.getElementById('help-steps');
-                    stepsEl.innerHTML = currentQuestion.steps.map(s => `<li>${s}</li>`).join('');
-                    document.getElementById('help-solution').textContent = currentQuestion.answer[0];
-                    document.getElementById('help-box').classList.remove('hidden');
-
-                    if (!retryQueue.includes(currentQuestion)) {
-                        retryQueue.push(currentQuestion);
-                    }
-
-                    inputEl.disabled = true;
-                    document.getElementById('btn-check').classList.add('hidden');
-                    document.getElementById('btn-next').classList.remove('hidden');
-                    saveProgress();
+                if (!retryQueue.includes(currentQuestion)) {
+                    retryQueue.push(currentQuestion);
                 }
+
+                document.getElementById('btn-check').classList.add('hidden');
+                document.getElementById('btn-check-blocks').classList.add('hidden');
+                document.getElementById('btn-next').classList.remove('hidden');
+                saveProgress();
             }
         }
 
@@ -930,8 +1292,8 @@
                 });
             }
 
-            // Wenn noch nicht Stufe 3 erreicht ist -> Glückwunsch & automatisch weiter ins nächste Level!
-            if (selectedLevel < 3) {
+            // Wenn noch nicht Stufe 5 erreicht ist -> Glückwunsch & automatisch weiter ins nächste Level!
+            if (selectedLevel < 5) {
                 const finishedLevel = selectedLevel;
                 selectedLevel++;
                 document.getElementById('levelup-title').textContent = `Glückwunsch! Stufe ${finishedLevel} geschafft!`;
@@ -957,7 +1319,7 @@
                 return;
             }
 
-            // Nach Stufe 3: finale Ergebnis-Ansicht
+            // Nach Stufe 5: finale Ergebnis-Ansicht
             document.getElementById('res-xp').textContent = xp;
             document.getElementById('res-first-try').textContent = `${percent}%`;
             document.getElementById('res-level').textContent = `Lvl ${finalLvl}`;
