@@ -64,7 +64,7 @@
                 <div class="w-10 h-10 rounded-full bg-indigo-500 flex items-center justify-center font-bold text-lg shadow-inner" id="avatar-initial">S</div>
                 <div>
                     <div class="text-sm font-bold leading-tight" id="display-student-name">Schüler</div>
-                    <div class="text-xs text-slate-300" id="display-student-class">Klasse</div>
+                    <div class="text-xs text-slate-300" id="display-student-class">Schulort</div>
                 </div>
             </div>
             <div class="flex items-center gap-4 text-sm font-semibold">
@@ -72,17 +72,18 @@
                     <span class="text-amber-400">★</span>
                     <span id="display-xp">0 XP</span>
                 </div>
-                <div class="flex items-center gap-1.5 bg-slate-800 px-3 py-1.5 rounded-full">
+                <button type="button" onclick="showStreakFeedback()" title="Klicke für Streak-Feedback"
+                        class="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-full transition cursor-pointer active:scale-95">
                     <span class="text-orange-400">🔥</span>
                     <span id="display-streak">0</span>
-                </div>
+                </button>
                 <div class="hidden sm:flex items-center gap-1.5 bg-indigo-600 px-3 py-1.5 rounded-full">
                     <span id="display-level">Level 1</span>
                 </div>
             </div>
         </div>
-
-        <!-- Fortschrittsbalken -->
+        <!-- Streak-Feedback-Banner -->
+        <div id="streak-toast" class="hidden bg-orange-50 border-b border-orange-200 text-orange-900 px-6 py-3 text-sm font-semibold text-center fade-in"></div>
         <div id="progress-container" class="hidden w-full bg-slate-200 h-2.5">
             <div id="progress-bar" class="bg-gradient-to-r from-indigo-500 to-emerald-500 h-2.5 transition-all duration-500" style="width: 0%"></div>
         </div>
@@ -103,8 +104,10 @@
                     <input type="text" id="input-firstname" placeholder="z. B. Lukas" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
                 </div>
                 <div>
-                    <label class="block text-sm font-semibold text-slate-700 mb-1">Deine Klasse</label>
-                    <input type="text" id="input-class" placeholder="z. B. 3a" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                    <label class="block text-sm font-semibold text-slate-700 mb-1">Dein Schulort (mit PLZ)</label>
+                    <input type="text" id="input-class" list="plz-list" placeholder="z. B. 8010 oder Graz" oninput="handleSchoolLocationInput(this)" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                    <datalist id="plz-list"></datalist>
+                    <p id="plz-hint" class="hidden text-xs text-emerald-600 font-medium mt-1"></p>
                 </div>
                 <div id="login-error" class="hidden text-sm text-rose-600 bg-rose-50 p-3 rounded-xl border border-rose-200"></div>
                 <button onclick="startTraining()" class="w-full py-3.5 mt-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-lg shadow-indigo-200 transition transform active:scale-95">
@@ -215,10 +218,36 @@
         </div>
 
         <!-- 5. LEVEL-UP OVERLAY (Konfetti + automatischer Aufstieg) -->
-        <div id="view-levelup" class="hidden p-10 text-center fade-in">
+        <div id="view-levelup" class="hidden p-8 sm:p-10 text-center fade-in">
             <div class="text-6xl mb-4">🎉</div>
             <h2 class="text-2xl sm:text-3xl font-extrabold text-indigo-600 mb-2" id="levelup-title">Stufe geschafft!</h2>
             <p class="text-slate-600 text-base sm:text-lg mb-4" id="levelup-text">Herzlichen Glückwunsch! Du steigst automatisch in die nächste Stufe auf...</p>
+            
+            <!-- Motivations-Feedback & Vergleich mit Mitspielern -->
+            <div id="levelup-motivation" class="mb-4 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 font-semibold text-sm sm:text-base"></div>
+            <div id="levelup-personal" class="hidden mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-semibold text-xs sm:text-sm"></div>
+            <div id="levelup-badges" class="mb-4 flex flex-wrap justify-center gap-2"></div>
+            <div id="levelup-compare" class="mb-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
+                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                    <div class="text-xs font-bold uppercase text-slate-400 mb-1">⏱️ Geschwindigkeit</div>
+                    <div class="text-sm font-bold text-slate-800" id="cmp-speed">-</div>
+                </div>
+                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                    <div class="text-xs font-bold uppercase text-slate-400 mb-1">🎯 Genauigkeit</div>
+                    <div class="text-sm font-bold text-slate-800" id="cmp-accuracy">-</div>
+                </div>
+            </div>
+            <!-- Gemeinsames Klassen-Ziel -->
+            <div class="mb-5 p-4 rounded-2xl bg-indigo-50 border border-indigo-200 text-left">
+                <div class="flex justify-between items-center text-xs font-bold text-indigo-900 mb-1.5">
+                    <span>🤝 Gemeinsames Schulort-Ziel</span>
+                    <span id="class-goal-text">0 / 2000 XP</span>
+                </div>
+                <div class="w-full bg-indigo-200 rounded-full h-2.5 overflow-hidden">
+                    <div id="class-goal-bar" class="bg-indigo-600 h-2.5 rounded-full transition-all duration-700" style="width: 0%"></div>
+                </div>
+            </div>
+
             <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-indigo-50 text-indigo-700 text-sm font-bold animate-pulse">
                 <span>⏳</span> Nächste Stufe startet gleich...
             </div>
@@ -269,7 +298,7 @@
                     <thead class="bg-slate-100 text-slate-600 text-xs uppercase">
                         <tr>
                             <th class="p-3">Datum</th>
-                            <th class="p-3">Klasse</th>
+                            <th class="p-3">Schulort</th>
                             <th class="p-3">Vorname</th>
                             <th class="p-3">Stufe</th>
                             <th class="p-3">Richtig (1. Versuch)</th>
@@ -721,8 +750,10 @@
         let totalInitialQuestions = 0;
         let firstTryCorrect = 0;
         let solvedCount = 0;
-
-        // Zustand für interaktive Formate (Blöcke & Zuordnung)
+        let levelStartTime = Date.now();
+        let totalErrorsInLevel = 0;
+        let lastLevelErrors = null;
+        let lastLevelTime = null;
         let selectedBlocks = [];
         let matchSelectedLeft = null;
         let matchedPairsCount = 0;
@@ -935,6 +966,43 @@
         }
 
         // --- LOGIN & NAVIGATION ---
+        // Auswahl wichtiger österreichischer PLZ → Schulort-Zuordnungen (lokal & datenschutzfreundlich)
+        const plzMap = {
+            "1010": "Wien", "1020": "Wien", "1100": "Wien", "1220": "Wien",
+            "3100": "St. Pölten", "4020": "Linz", "4600": "Wels", "4400": "Steyr",
+            "5020": "Salzburg", "6020": "Innsbruck", "6850": "Dornbirn", "6900": "Bregenz",
+            "7000": "Eisenstadt", "8010": "Graz", "8020": "Graz", "8041": "Graz",
+            "8045": "Graz", "8051": "Graz", "8052": "Graz", "8053": "Graz",
+            "8054": "Graz", "8055": "Graz", "8160": "Weiz", "8200": "Gleisdorf",
+            "8430": "Leibnitz", "8600": "Bruck an der Mur", "8700": "Leoben",
+            "9020": "Klagenfurt", "9500": "Villach"
+        };
+
+        // Datalist für Autovervollständigung befüllen
+        (function initPlzDatalist() {
+            const list = document.getElementById('plz-list');
+            if (!list) return;
+            list.innerHTML = Object.entries(plzMap)
+                .map(([plz, ort]) => `<option value="${plz} ${ort}"></option>`)
+                .join('');
+        })();
+
+        // Erkennt eine 4-stellige PLZ und ergänzt den passenden Ort automatisch
+        function handleSchoolLocationInput(input) {
+            const val = input.value.trim();
+            const hint = document.getElementById('plz-hint');
+            if (!hint) return;
+            const match = val.match(/^(\d{4})$/);
+            if (match && plzMap[match[1]]) {
+                const full = `${match[1]} ${plzMap[match[1]]}`;
+                input.value = full;
+                hint.textContent = `✓ Erkannt: ${full}`;
+                hint.classList.remove('hidden');
+            } else {
+                hint.classList.add('hidden');
+            }
+        }
+
         function toggleTeacherLogin() {
             const box = document.getElementById('teacher-login-box');
             box.classList.toggle('hidden');
@@ -968,7 +1036,7 @@
             const err = document.getElementById('login-error');
 
             if (!fname || !sclass) {
-                err.textContent = "Bitte gib deinen Vornamen und deine Klasse ein.";
+                err.textContent = "Bitte gib deinen Vornamen und deinen Schulort ein.";
                 err.classList.remove('hidden');
                 return;
             }
@@ -997,7 +1065,7 @@
                         }
                         // Header befüllen
                         document.getElementById('display-student-name').textContent = studentName;
-                        document.getElementById('display-student-class').textContent = `Klasse ${studentClass} • Stufe ${selectedLevel}`;
+                        document.getElementById('display-student-class').textContent = `${studentClass} • Stufe ${selectedLevel}`;
                         document.getElementById('avatar-initial').textContent = studentName.charAt(0).toUpperCase();
                         updateStatsUI();
                         showView('view-quiz');
@@ -1019,10 +1087,10 @@
             streak = 0;
             firstTryCorrect = 0;
             solvedCount = 0;
-
-            // Header befüllen
+            levelStartTime = Date.now();
+            totalErrorsInLevel = 0;
             document.getElementById('display-student-name').textContent = studentName;
-            document.getElementById('display-student-class').textContent = `Klasse ${studentClass} • Stufe ${selectedLevel}`;
+            document.getElementById('display-student-class').textContent = `${studentClass} • Stufe ${selectedLevel}`;
             document.getElementById('avatar-initial').textContent = studentName.charAt(0).toUpperCase();
 
             updateStatsUI();
@@ -1265,6 +1333,7 @@
 
         function handleWrongAnswer() {
             attempts++;
+            totalErrorsInLevel++;
             streak = 0;
             updateStatsUI();
             const fb = document.getElementById('feedback-box');
@@ -1307,24 +1376,127 @@
             document.getElementById('progress-bar').style.width = `${progress}%`;
         }
 
-        // --- ABSCHLUSS & AUTOMATISCHER LEVEL-AUFSTIEG ---
-        function finishTraining() {
+        // Feedback beim Klick auf die Flamme (Streak)
+        let streakToastTimeout = null;
+        function showStreakFeedback() {
+            const toast = document.getElementById('streak-toast');
+            if (!toast) return;
+
+            let msg = "";
+            if (streak === 0) {
+                msg = "🔥 Starte deine Serie! Löse die nächste Aufgabe richtig, um die Flamme zu entzünden.";
+            } else if (streak === 1) {
+                msg = "🔥 1 Aufgabe in Folge richtig! Weiter so, die Flamme brennt!";
+            } else if (streak < 5) {
+                msg = `🔥 Stark! Schon ${streak} Aufgaben hintereinander richtig gelöst!`;
+            } else {
+                msg = `🔥 Unglaublich! ${streak}er-Serie – du bist gerade nicht aufzuhalten!`;
+            }
+
+            toast.textContent = msg;
+            toast.classList.remove('hidden');
+
+            clearTimeout(streakToastTimeout);
+            streakToastTimeout = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3500);
+        }
+
+        async function finishTraining() {
             const percent = totalInitialQuestions > 0 ? Math.round((firstTryCorrect / totalInitialQuestions) * 100) : 0;
             const finalLvl = Math.floor(xp / 60) + 1;
+            const elapsedSec = Math.max(1, Math.round((Date.now() - levelStartTime) / 1000));
+            const avgSecPerQ = totalInitialQuestions > 0 ? Math.round(elapsedSec / totalInitialQuestions) : elapsedSec;
 
-            // Ergebnis der aktuellen Stufe speichern (Supabase + lokal)
-            saveResult({
+            // Ergebnis speichern (inkl. Zeit & Fehler für den Vergleich)
+            await saveResult({
                 student_class: studentClass,
                 student_name: studentName,
                 level: `Stufe ${selectedLevel}`,
-                first_try: `${firstTryCorrect}/${totalInitialQuestions} (${percent}%)`,
+                first_try: `${percent}%`,
                 xp: xp
-            });
+            }, elapsedSec, totalErrorsInLevel);
 
-            // Konfetti auslösen
+            // Vergleichsdaten aus bisher gespeicherten Ergebnissen berechnen
+            const localHistory = JSON.parse(localStorage.getItem('mathe_terme_results') || '[]');
+            const sameLevelHistory = localHistory.filter(r => r.level === `Stufe ${selectedLevel}`);
+            const pastPeers = sameLevelHistory.length > 1 ? sameLevelHistory.slice(1) : [];
+
+            let speedMsg = `Ø ${avgSecPerQ} Sek. pro Aufgabe (${elapsedSec}s gesamt)`;
+            if (pastPeers.some(p => typeof p.durationSec === 'number')) {
+                const avgPeerSec = Math.round(pastPeers.filter(p => typeof p.durationSec === 'number').reduce((a, b) => a + b.durationSec, 0) / pastPeers.filter(p => typeof p.durationSec === 'number').length);
+                if (elapsedSec < avgPeerSec) {
+                    speedMsg += ` • 🚀 Schneller als der Schnitt (${avgPeerSec}s)!`;
+                } else {
+                    speedMsg += ` • Schnitt der anderen: ${avgPeerSec}s`;
+                }
+            } else {
+                speedMsg += " • Du setzt die erste Bestzeit!";
+            }
+
+            let accMsg = `${percent}% sofort richtig (${totalErrorsInLevel} Fehler)`;
+            if (pastPeers.length > 0) {
+                const avgPeerAcc = Math.round(pastPeers.reduce((a, b) => a + (parseInt(b.firstTry) || 0), 0) / pastPeers.length);
+                if (percent > avgPeerAcc) {
+                    accMsg += ` • 🏆 Besser als der Schnitt (${avgPeerAcc}%)!`;
+                } else {
+                    accMsg += ` • Schnitt der anderen: ${avgPeerAcc}%`;
+                }
+            } else {
+                accMsg += " • Starke Basis für die Klasse!";
+            }
+
+            // 1. Eigener Rekord (Vergleich mit der eigenen vorherigen Stufe)
+            const personalEl = document.getElementById('levelup-personal');
+            const personalNotes = [];
+            if (lastLevelErrors !== null && totalErrorsInLevel < lastLevelErrors) {
+                personalNotes.push(`📈 Weniger Fehler als in der vorigen Stufe (${totalErrorsInLevel} statt ${lastLevelErrors})!`);
+            }
+            if (lastLevelTime !== null && elapsedSec < lastLevelTime) {
+                personalNotes.push(`⏱️ Schneller als in der vorigen Stufe (${elapsedSec}s statt ${lastLevelTime}s)!`);
+            }
+            // 3. Gemeinsames Schulort-Ziel (2.000 XP) direkt aus der Supabase-Datenbank berechnen
+            const CLASS_GOAL_XP = 2000;
+            let classTotalXP = 0;
+            if (supabaseClient) {
+                const { data, error } = await supabaseClient
+                    .from('results')
+                    .select('xp')
+                    .ilike('student_class', studentClass);
+                if (!error && data && data.length > 0) {
+                    classTotalXP = data.reduce((sum, r) => sum + (parseInt(r.xp) || 0), 0);
+                } else {
+                    if (error) console.error("Supabase Schulort-Ziel Fehler:", error);
+                    classTotalXP = localHistory
+                        .filter(r => (r.studentClass || '').toLowerCase() === studentClass.toLowerCase())
+                        .reduce((sum, r) => sum + (parseInt(r.xp) || 0), 0);
+                }
+            } else {
+                classTotalXP = localHistory
+                    .filter(r => (r.studentClass || '').toLowerCase() === studentClass.toLowerCase())
+                    .reduce((sum, r) => sum + (parseInt(r.xp) || 0), 0);
+            }
+            const goalPercent = Math.min(100, Math.round((classTotalXP / CLASS_GOAL_XP) * 100));
+            document.getElementById('class-goal-text').textContent = `${studentClass}: ${classTotalXP} / ${CLASS_GOAL_XP} XP (${goalPercent}%)`;
+            document.getElementById('class-goal-bar').style.width = `${goalPercent}%`;
+
+            // Eigene Werte für die nächste Stufe merken
+            lastLevelErrors = totalErrorsInLevel;
+            lastLevelTime = elapsedSec;
+
+            let motivationMsg = "";
+            if (percent >= 90) {
+                motivationMsg = `🌟 Überragend, ${studentName}! Du beherrschst diese Stufe fast fehlerfrei!`;
+            } else if (percent >= 70) {
+                motivationMsg = `💪 Stark durchgezogen, ${studentName}! Mit jedem Level wirst du noch sicherer.`;
+            } else {
+                motivationMsg = `👏 Super Ausdauer, ${studentName}! Du hast dich bis zum Ende durchgebissen – genau so lernt man Mathe!`;
+            }
+
+            // Konfetti-Effekt auslösen
             if (typeof confetti === 'function') {
                 confetti({
-                    particleCount: 150,
+                    particleCount: 120,
                     spread: 80,
                     origin: { y: 0.6 }
                 });
@@ -1336,6 +1508,9 @@
                 selectedLevel++;
                 document.getElementById('levelup-title').textContent = `Glückwunsch! Stufe ${finishedLevel} geschafft!`;
                 document.getElementById('levelup-text').textContent = `Du steigst automatisch in Stufe ${selectedLevel} auf...`;
+                document.getElementById('levelup-motivation').textContent = motivationMsg;
+                document.getElementById('cmp-speed').textContent = speedMsg;
+                document.getElementById('cmp-accuracy').textContent = accMsg;
                 showView('view-levelup');
 
                 // Nächste Stufe vorbereiten und speichern
@@ -1345,15 +1520,17 @@
                 isRetryRound = false;
                 firstTryCorrect = 0;
                 solvedCount = 0;
+                levelStartTime = Date.now();
+                totalErrorsInLevel = 0;
                 currentQuestion = null;
                 saveProgress();
 
                 setTimeout(() => {
-                    document.getElementById('display-student-class').textContent = `Klasse ${studentClass} • Stufe ${selectedLevel}`;
+                    document.getElementById('display-student-class').textContent = `${studentClass} • Stufe ${selectedLevel}`;
                     updateStatsUI();
                     showView('view-quiz');
                     loadNextQuestion();
-                }, 3200);
+                }, 5000);
                 return;
             }
 
@@ -1366,20 +1543,22 @@
             showView('view-result');
         }
 
-        async function saveResult(entry) {
+        async function saveResult(entry, durationSec = null, errors = 0) {
             // 1. In Supabase speichern (wenn konfiguriert)
             if (supabaseClient) {
                 const { error } = await supabaseClient.from('results').insert([entry]);
                 if (error) console.error("Supabase Speicherfehler:", error);
             }
-            // 2. Zusätzlich lokal als Backup speichern
+            // 2. Zusätzlich lokal als Backup speichern (inkl. Zeit & Fehler für Vergleiche)
             const localEntry = {
                 date: new Date().toLocaleDateString('de-AT') + ' ' + new Date().toLocaleTimeString('de-AT', {hour: '2-digit', minute:'2-digit'}),
                 studentClass: entry.student_class,
                 studentName: entry.student_name,
                 level: entry.level,
                 firstTry: entry.first_try,
-                xp: entry.xp
+                xp: entry.xp,
+                durationSec: durationSec,
+                errors: errors
             };
             const data = JSON.parse(localStorage.getItem('mathe_terme_results') || '[]');
             data.unshift(localEntry);
