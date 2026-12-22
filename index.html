@@ -32,7 +32,7 @@
         .frac {
             display: inline-flex;
             flex-direction: column;
-            align-items: center;
+            align-items: stretch;
             vertical-align: middle;
             margin: 0 0.25rem;
             line-height: 1.15;
@@ -40,12 +40,14 @@
         }
         .frac .num {
             border-bottom: 2px solid currentColor;
-            padding: 0 0.3rem 0.1rem 0.3rem;
+            padding: 0 0.35rem 0.1rem 0.35rem;
             text-align: center;
+            width: 100%;
         }
         .frac .den {
-            padding: 0.1rem 0.3rem 0 0.3rem;
+            padding: 0.1rem 0.35rem 0 0.35rem;
             text-align: center;
+            width: 100%;
         }
     </style>
 </head>
@@ -538,6 +540,171 @@
         let firstTryCorrect = 0;
         let solvedCount = 0;
 
+        // Hilfsfunktion für Zufallszahlen
+        function randInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        // Zufallsgenerator für Stufe 1 (bei jedem Login neue Aufgaben)
+        function generateLevel1Questions() {
+            const generated = [];
+
+            // 1. Bruchnenner-Ausschluss (Typ 190a): a / (b*x - b*c)
+            const c1 = randInt(2, 6);
+            const b1 = randInt(2, 5);
+            const a1 = randInt(1, 9);
+            generated.push({
+                level: 1, topic: "3.3 Terme", ref: "Nr. 190a (Zufall)",
+                text: "Welche Zahl darf bei diesem Term für x NICHT eingesetzt werden? (Gib nur die Zahl ein)",
+                expr: `<span class="frac"><span class="num">${a1}</span><span class="den">${b1}x - ${b1 * c1}</span></span>`,
+                answer: [String(c1)],
+                steps: [
+                    "Der Nenner eines Bruchs darf niemals Null sein.",
+                    `Setze den Nenner gleich 0: ${b1}x - ${b1 * c1} = 0`,
+                    `Addiere ${b1 * c1}: ${b1}x = ${b1 * c1}`,
+                    `Dividiere durch ${b1}: x = ${c1}.`
+                ]
+            });
+
+            // 2. Bruchnenner-Ausschluss (Typ 190b): a / (x + c)
+            const a2 = randInt(2, 9);
+            const c2 = randInt(2, 8);
+            generated.push({
+                level: 1, topic: "3.3 Terme", ref: "Nr. 190b (Zufall)",
+                text: "Welche Zahl darf bei diesem Term für x NICHT eingesetzt werden? (Gib nur die Zahl ein)",
+                expr: `<span class="frac"><span class="num">${a2}</span><span class="den">x + ${c2}</span></span>`,
+                answer: [String(-c2)],
+                steps: [
+                    `Der Nenner darf nicht 0 sein: x + ${c2} = 0`,
+                    `Subtrahiere ${c2} auf beiden Seiten: x = -${c2}.`
+                ]
+            });
+
+            // 3. Einsetzen (Typ 191b): m * (x - s)
+            const m3 = randInt(2, 6);
+            const s3 = randInt(1, 5);
+            const x3 = randInt(s3 + 2, s3 + 9);
+            const res3 = m3 * (x3 - s3);
+            generated.push({
+                level: 1, topic: "3.3 Terme", ref: "Nr. 191b (Zufall)",
+                text: `Setze für x = ${x3} ein und berechne den Wert des Terms:`,
+                expr: `${m3} · (x - ${s3})`,
+                answer: [String(res3)],
+                steps: [
+                    `Setze ${x3} für x ein: ${m3} · (${x3} - ${s3})`,
+                    `Zuerst die Klammer: ${x3} - ${s3} = ${x3 - s3}`,
+                    `Dann multiplizieren: ${m3} · ${x3 - s3} = ${res3}.`
+                ]
+            });
+
+            // 4. Addieren gleicher Variablen (Typ 197a)
+            const vars = ["a", "b", "m", "n", "x", "y"];
+            const v4 = vars[randInt(0, vars.length - 1)];
+            const count4 = randInt(3, 5);
+            generated.push({
+                level: 1, topic: "3.4 Terme addieren/subtrahieren", ref: "Nr. 197a (Zufall)",
+                text: "Vereinfache den Term:",
+                expr: Array(count4).fill(v4).join(" + "),
+                answer: [`${count4}${v4}`],
+                steps: [
+                    `Alle Variablen sind gleich (${v4}).`,
+                    `Zähle zusammen: ${count4} · ${v4} = ${count4}${v4}.`
+                ]
+            });
+
+            // 5. Vereinfachen (Typ 197e): p*x + y - q*x + r*x
+            const p5 = randInt(3, 7);
+            const q5 = randInt(1, p5 - 1);
+            const r5 = randInt(1, 5);
+            const sum5 = p5 - q5 + r5;
+            generated.push({
+                level: 1, topic: "3.4 Terme addieren/subtrahieren", ref: "Nr. 197e (Zufall)",
+                text: "Vereinfache den Term:",
+                expr: `${p5}x + y - ${q5 === 1 ? "" : q5}x + ${r5 === 1 ? "" : r5}x`,
+                answer: [`${sum5}x+y`, `y+${sum5}x`],
+                steps: [
+                    `Ordne nach gleichen Variablen: ${p5}x - ${q5 === 1 ? "" : q5}x + ${r5 === 1 ? "" : r5}x + y`,
+                    `Rechne die x-Terme zusammen: ${p5} - ${q5} + ${r5} = ${sum5}x`,
+                    `Ergebnis: ${sum5}x + y.`
+                ]
+            });
+
+            // 6. Multiplizieren (Typ 211a): m * v * n
+            const m6 = randInt(2, 9);
+            const n6 = randInt(2, 9);
+            const v6 = vars[randInt(0, vars.length - 1)];
+            generated.push({
+                level: 1, topic: "3.5 Terme multiplizieren", ref: "Nr. 211a (Zufall)",
+                text: "Multipliziere und ordne:",
+                expr: `${m6} · ${v6} · ${n6}`,
+                answer: [`${m6 * n6}${v6}`],
+                steps: [
+                    `Multipliziere zuerst die Zahlen: ${m6} · ${n6} = ${m6 * n6}`,
+                    `Hänge die Variable an: ${m6 * n6}${v6}.`
+                ]
+            });
+
+            // 7. Ausmultiplizieren (Typ 212a): k * (a + b)
+            const k7 = randInt(2, 8);
+            generated.push({
+                level: 1, topic: "3.5 Terme multiplizieren", ref: "Nr. 212a (Zufall)",
+                text: "Multipliziere die Klammer aus:",
+                expr: `${k7} · (a + b)`,
+                answer: [`${k7}a+${k7}b`],
+                steps: [
+                    `Verteilungsgesetz: ${k7} · a + ${k7} · b`,
+                    `Ergebnis: ${k7}a + ${k7}b.`
+                ]
+            });
+
+            // 8. 1. Binomische Formel (Typ 225): (x + b)^2
+            const b8 = randInt(1, 7);
+            generated.push({
+                level: 1, topic: "3.6 Binomische Formeln", ref: "Nr. 225 (Zufall)",
+                text: "Wende die 1. binomische Formel an (nutze ^2 für hoch 2):",
+                expr: `(x + ${b8})²`,
+                answer: [`x^2+${2 * b8}x+${b8 * b8}`, `x²+${2 * b8}x+${b8 * b8}`],
+                steps: [
+                    "1. binomische Formel: (a + b)² = a² + 2ab + b²",
+                    `Hier ist a = x und b = ${b8}.`,
+                    `Ergebnis: x^2 + ${2 * b8}x + ${b8 * b8}.`
+                ]
+            });
+
+            // Reihenfolge mischen
+            for (let i = generated.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [generated[i], generated[j]] = [generated[j], generated[i]];
+            }
+            return generated;
+        }
+
+        // --- FORTSCHRITT SPEICHERN & LADEN (pro Schüler & Stufe) ---
+        function getProgressKey() {
+            return `mathe_progress_${studentClass.toLowerCase()}_${studentName.toLowerCase()}_lvl${selectedLevel}`;
+        }
+
+        function saveProgress() {
+            if (!studentName || !studentClass) return;
+            const state = {
+                queue,
+                retryQueue,
+                currentQuestion,
+                isRetryRound,
+                xp,
+                streak,
+                totalInitialQuestions,
+                firstTryCorrect,
+                solvedCount
+            };
+            localStorage.setItem(getProgressKey(), JSON.stringify(state));
+        }
+
+        function clearProgress() {
+            if (!studentName || !studentClass) return;
+            localStorage.removeItem(getProgressKey());
+        }
+
         // --- LOGIN & NAVIGATION ---
         function selectLevel(lvl) {
             selectedLevel = lvl;
@@ -594,8 +761,40 @@
             document.getElementById('display-student-class').textContent = `Klasse ${studentClass} • Stufe ${selectedLevel}`;
             document.getElementById('avatar-initial').textContent = studentName.charAt(0).toUpperCase();
 
-            // Aufgaben der gewählten Stufe laden
-            queue = allQuestions.filter(q => q.level === selectedLevel);
+            // Prüfen, ob ein gespeicherter Fortschritt für diesen Schüler & diese Stufe existiert
+            const savedRaw = localStorage.getItem(getProgressKey());
+            if (savedRaw) {
+                try {
+                    const saved = JSON.parse(savedRaw);
+                    if (saved.currentQuestion || (saved.queue && saved.queue.length > 0) || (saved.retryQueue && saved.retryQueue.length > 0)) {
+                        queue = saved.queue || [];
+                        retryQueue = saved.retryQueue || [];
+                        isRetryRound = saved.isRetryRound || false;
+                        xp = saved.xp || 0;
+                        streak = saved.streak || 0;
+                        totalInitialQuestions = saved.totalInitialQuestions || 1;
+                        firstTryCorrect = saved.firstTryCorrect || 0;
+                        solvedCount = saved.solvedCount || 0;
+                        // Aktuelle Aufgabe wieder vorne in die Queue legen, damit sie direkt erscheint
+                        if (saved.currentQuestion) {
+                            queue.unshift(saved.currentQuestion);
+                        }
+                        updateStatsUI();
+                        showView('view-quiz');
+                        loadNextQuestion();
+                        return;
+                    }
+                } catch (e) {
+                    console.warn("Gespeicherter Fortschritt konnte nicht geladen werden:", e);
+                }
+            }
+
+            // Kein alter Stand vorhanden -> neu starten (Stufe 1 wird zufällig generiert)
+            if (selectedLevel === 1) {
+                queue = generateLevel1Questions();
+            } else {
+                queue = allQuestions.filter(q => q.level === selectedLevel);
+            }
             totalInitialQuestions = queue.length;
             retryQueue = [];
             isRetryRound = false;
@@ -648,6 +847,7 @@
             document.getElementById('btn-next').classList.add('hidden');
             document.getElementById('feedback-box').classList.add('hidden');
             document.getElementById('help-box').classList.add('hidden');
+            saveProgress();
         }
 
         function checkAnswer() {
@@ -673,6 +873,7 @@
                 document.getElementById('btn-check').classList.add('hidden');
                 document.getElementById('btn-next').classList.remove('hidden');
                 updateStatsUI();
+                saveProgress();
             } else {
                 attempts++;
                 streak = 0;
@@ -699,6 +900,7 @@
                     inputEl.disabled = true;
                     document.getElementById('btn-check').classList.add('hidden');
                     document.getElementById('btn-next').classList.remove('hidden');
+                    saveProgress();
                 }
             }
         }
@@ -733,6 +935,7 @@
                 xp: xp
             });
 
+            clearProgress();
             showView('view-result');
         }
 
