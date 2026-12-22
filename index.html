@@ -254,9 +254,10 @@
                 </div>
             </div>
 
-            <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-indigo-50 text-indigo-700 text-sm font-bold animate-pulse">
-                <span>⏳</span> Nächste Stufe startet gleich...
-            </div>
+            <button type="button" id="btn-next-level" onclick="proceedToNextLevel()"
+                    class="w-full sm:w-auto px-8 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-lg shadow-indigo-200 transition active:scale-95">
+                Weiter zur nächsten Stufe →
+            </button>
         </div>
 
         <!-- 3. ERGEBNIS-ANSICHT (Nach Abschluss aller 5 Stufen) -->
@@ -1755,15 +1756,17 @@
                 });
             }
 
-            // Wenn noch nicht Stufe 5 erreicht ist -> Glückwunsch & automatisch weiter ins nächste Level!
+            // Wenn noch nicht Stufe 5 erreicht ist -> Glückwunsch & manuell per Button weiter ins nächste Level!
             if (selectedLevel < 5) {
                 const finishedLevel = selectedLevel;
                 selectedLevel++;
                 document.getElementById('levelup-title').textContent = `Glückwunsch! Stufe ${finishedLevel} geschafft!`;
-                document.getElementById('levelup-text').textContent = `Du steigst automatisch in Stufe ${selectedLevel} auf...`;
+                document.getElementById('levelup-text').textContent = `Schau dir dein Feedback in Ruhe an und starte dann Stufe ${selectedLevel}.`;
                 document.getElementById('levelup-motivation').textContent = motivationMsg;
                 document.getElementById('cmp-speed').textContent = speedMsg;
                 document.getElementById('cmp-accuracy').textContent = accMsg;
+                const nextLevelBtn = document.getElementById('btn-next-level');
+                if (nextLevelBtn) nextLevelBtn.textContent = `Weiter zu Stufe ${selectedLevel} →`;
                 showView('view-levelup');
 
                 // Nächste Stufe vorbereiten und speichern
@@ -1777,13 +1780,6 @@
                 totalErrorsInLevel = 0;
                 currentQuestion = null;
                 saveProgress();
-
-                setTimeout(() => {
-                    document.getElementById('display-student-class').textContent = `${studentClass} • Stufe ${selectedLevel}`;
-                    updateStatsUI();
-                    showView('view-quiz');
-                    loadNextQuestion();
-                }, 5000);
                 return;
             }
 
@@ -1794,6 +1790,14 @@
 
             clearProgress();
             showView('view-result');
+        }
+
+        function proceedToNextLevel() {
+            levelStartTime = Date.now();
+            document.getElementById('display-student-class').textContent = `${studentClass} • Stufe ${selectedLevel}`;
+            updateStatsUI();
+            showView('view-quiz');
+            loadNextQuestion();
         }
 
         async function saveResult(entry, durationSec = null, errors = 0) {
