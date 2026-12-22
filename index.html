@@ -132,7 +132,7 @@
                     Lehrer-Login öffnen
                 </button>
                 <div id="teacher-login-box" class="hidden mt-4 max-w-xs mx-auto flex gap-2">
-                    <input type="password" id="input-teacher-code" placeholder="Code (6240)" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-500">
+                    <input type="password" id="input-teacher-code" placeholder="Code eingeben" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-500">
                     <button onclick="loginTeacher()" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white text-sm font-bold rounded-xl transition">
                         OK
                     </button>
@@ -761,13 +761,14 @@
             tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-slate-400">Lade Ergebnisse...</td></tr>`;
 
             let rows = [];
+            let supabaseError = null;
             if (supabaseClient) {
                 const { data, error } = await supabaseClient
                     .from('results')
                     .select('*')
                     .order('created_at', { ascending: false });
 
-                if (!error && data) {
+                if (!error && data && data.length > 0) {
                     rows = data.map(row => ({
                         date: new Date(row.created_at).toLocaleDateString('de-AT') + ' ' + new Date(row.created_at).toLocaleTimeString('de-AT', {hour: '2-digit', minute:'2-digit'}),
                         studentClass: row.student_class,
@@ -777,14 +778,19 @@
                         xp: row.xp
                     }));
                 } else {
-                    console.error("Supabase Ladefehler:", error);
+                    supabaseError = error;
+                    if (error) console.error("Supabase Ladefehler:", error);
+                    rows = JSON.parse(localStorage.getItem('mathe_terme_results') || '[]');
                 }
             } else {
                 rows = JSON.parse(localStorage.getItem('mathe_terme_results') || '[]');
             }
 
             if (rows.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-slate-400">Noch keine Ergebnisse gespeichert.</td></tr>`;
+                const hint = supabaseError 
+                    ? `<br><span class="text-xs text-rose-500">Supabase-Hinweis: ${supabaseError.message}</span>` 
+                    : '';
+                tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-slate-400">Noch keine Ergebnisse gespeichert.${hint}</td></tr>`;
                 return;
             }
             tbody.innerHTML = rows.map(row => `
