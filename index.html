@@ -200,5 +200,834 @@
         <!-- 4. LEHRER-LOGIN MODAL -->
         <section id="view-teacher-login" class="hidden max-w-sm mx-auto bg-white rounded-3xl shadow-xl border border-slate-200 p-6 mt-6">
             <h2 class="text-xl font-extrabold text-slate-900 mb-2">Lehrer-Bereich</h2>
-            <p class="text-xs text-slate-500 mb-4">Bitte Passwort eingeben.</p>
-            <
+            <p class="text-xs text-slate-500 mb-4">Bitte Passwort eingeben (Standard: <code class="bg-slate-100 px-1 rounded">mathe2026</code>).</p>
+            <input type="password" id="teacher-pw" placeholder="Passwort" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 mb-3 focus:outline-none focus:ring-2 focus:ring-indigo-500" onkeydown="if(event.key==='Enter') checkTeacherLogin()">
+            <div id="teacher-pw-error" class="hidden text-xs font-bold text-rose-600 mb-3">Falsches Passwort.</div>
+            <div class="flex gap-2">
+                <button onclick="showView('view-login')" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm">Zurück</button>
+                <button onclick="checkTeacherLogin()" class="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-sm">Anmelden</button>
+            </div>
+        </section>
+
+        <!-- 5. LEHRER-DASHBOARD -->
+        <section id="view-teacher" class="hidden bg-white rounded-3xl shadow-xl border border-slate-200 p-5 sm:p-7">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                <div>
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Lehrer-Übersicht</h2>
+                    <p class="text-xs text-slate-500">Leistungen, Filter und häufigste Stolpersteine</p>
+                </div>
+                <div class="no-print flex flex-wrap gap-2">
+                    <button onclick="exportTeacherCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">CSV-Export</button>
+                    <button onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Drucken</button>
+                    <button onclick="cleanupOldResults()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold">&gt; 30 Tage löschen</button>
+                    <button onclick="showView('view-login')" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Schließen</button>
+                </div>
+            </div>
+
+            <!-- KPI-Karten -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
+                <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+                    <div class="text-[11px] font-bold uppercase text-slate-500">Durchgänge</div>
+                    <div id="kpi-count" class="text-2xl font-extrabold text-slate-900 mt-0.5">0</div>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200">
+                    <div class="text-[11px] font-bold uppercase text-emerald-700">Ø Trefferquote</div>
+                    <div id="kpi-avg" class="text-2xl font-extrabold text-emerald-800 mt-0.5">0%</div>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200">
+                    <div class="text-[11px] font-bold uppercase text-amber-700">Gesamt-XP</div>
+                    <div id="kpi-xp" class="text-2xl font-extrabold text-amber-800 mt-0.5">0</div>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200">
+                    <div class="text-[11px] font-bold uppercase text-rose-700">Förderbedarf (&lt;50%)</div>
+                    <div id="kpi-low" class="text-2xl font-extrabold text-rose-800 mt-0.5">0</div>
+                </div>
+            </div>
+
+            <!-- Filter & Suche -->
+            <div class="no-print grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-4">
+                <input type="text" id="teacher-search" oninput="applyTeacherFilters()" placeholder="Vorname suchen..." class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <select id="teacher-filter-level" onchange="applyTeacherFilters()" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="">Alle Stufen</option>
+                    <option value="Stufe 1">Stufe 1</option>
+                    <option value="Stufe 2">Stufe 2</option>
+                    <option value="Stufe 3">Stufe 3</option>
+                    <option value="Stufe 4">Stufe 4</option>
+                    <option value="Stufe 5">Stufe 5</option>
+                </select>
+            </div>
+
+            <!-- Themen-Fehler-Analyse -->
+            <div id="teacher-topic-analysis" class="hidden mb-5 p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-3">📊 Häufigste Stolpersteine (Fehler nach Thema)</div>
+                <div id="teacher-topic-bars" class="space-y-2"></div>
+            </div>
+
+            <!-- Tabelle -->
+            <div class="overflow-x-auto rounded-2xl border border-slate-200">
+                <table class="w-full text-sm text-left">
+                    <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
+                        <tr>
+                            <th class="px-4 py-3 font-bold">Vorname</th>
+                            <th class="px-4 py-3 font-bold">Stufe</th>
+                            <th class="px-4 py-3 font-bold">Richtig (1. Versuch)</th>
+                            <th class="px-4 py-3 font-bold">XP</th>
+                            <th class="px-4 py-3 font-bold">Datum</th>
+                        </tr>
+                    </thead>
+                    <tbody id="teacher-table-body" class="divide-y divide-slate-100"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // Optional: Supabase hier eintragen (sonst läuft alles automatisch über localStorage)
+        const SUPABASE_URL = "";
+        const SUPABASE_KEY = "";
+        const supabaseClient = (SUPABASE_URL && SUPABASE_KEY && window.supabase)
+            ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+            : null;
+
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        let studentName = "";
+        let studentClass = "Allgemein";
+        let selectedLevel = 1;
+        let totalXP = 0;
+        let streak = 0;
+
+        let queue = [];
+        let retryQueue = [];
+        let isRetryRound = false;
+        let totalInitialQuestions = 0;
+        let firstTryCorrect = 0;
+        let solvedCount = 0;
+        let currentQuestion = null;
+        let attempts = 0;
+        let hintIndex = 0;
+        let builderSelection = [];
+        let matchState = {};
+
+        let levelStartTime = Date.now();
+        let totalErrorsInLevel = 0;
+        let topicErrorsInLevel = {};
+        let lastLevelErrors = null;
+        let lastLevelTime = null;
+        let teacherAllRows = [];
+
+        function randInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function playTone(type) {
+            if (!soundEnabled) return;
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                const now = audioCtx.currentTime;
+                if (type === 'ok') {
+                    osc.frequency.setValueAtTime(523.25, now);
+                    osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.12);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+                    osc.start(now); osc.stop(now + 0.2);
+                } else if (type === 'err') {
+                    osc.frequency.setValueAtTime(220, now);
+                    osc.frequency.exponentialRampToValueAtTime(160, now + 0.16);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+                    osc.start(now); osc.stop(now + 0.2);
+                } else if (type === 'lvl') {
+                    osc.frequency.setValueAtTime(523.25, now);
+                    osc.frequency.setValueAtTime(659.25, now + 0.1);
+                    osc.frequency.setValueAtTime(783.99, now + 0.2);
+                    gain.gain.setValueAtTime(0.14, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+                    osc.start(now); osc.stop(now + 0.45);
+                }
+            } catch (e) {}
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-toggle').textContent = soundEnabled ? '🔊' : '🔇';
+        }
+
+        function showView(id) {
+            ['view-login', 'view-game', 'view-levelup', 'view-teacher-login', 'view-teacher'].forEach(v => {
+                document.getElementById(v).classList.add('hidden');
+            });
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        function normalize(str) {
+            return String(str || '')
+                .toLowerCase()
+                .replace(/\s+/g, '')
+                .replace(/·/g, '*')
+                .replace(/:/g, '/')
+                .replace(/²/g, '^2')
+                .replace(/³/g, '^3')
+                .replace(/⁴/g, '^4')
+                .replace(/,/g, '.');
+        }
+
+        // --- AUFGABEN-GENERATOREN ---
+        function generateLevel1Questions() {
+            const level33 = [];
+            const vars = ["a", "b", "x", "y", "m", "n"];
+            const pick = () => vars[randInt(0, vars.length - 1)];
+
+            // 1. 3.3 Geometrie MC (SVG)
+            const v1 = pick();
+            level33.push({
+                level: 1, topic: "3.3 Terme & Variable", type: "mc",
+                text: `Wie lautet der Term für den Umfang dieses Quadrats mit der Seitenlänge ${v1}?`,
+                svg: `<svg width="110" height="110" viewBox="0 0 110 110"><rect x="20" y="20" width="70" height="70" rx="8" fill="#e0e7ff" stroke="#4f46e5" stroke-width="3"/><text x="55" y="14" text-anchor="middle" font-size="14" font-weight="bold" fill="#312e81">${v1}</text><text x="100" y="60" text-anchor="middle" font-size="14" font-weight="bold" fill="#312e81">${v1}</text></svg>`,
+                options: [`4 · ${v1}`, `${v1}²`, `2 · ${v1}`, `${v1} + 4`],
+                answer: [`4*${v1}`, `4${v1}`],
+                steps: ["Ein Quadrat hat 4 gleich lange Seiten.", `Der Umfang ist ${v1} + ${v1} + ${v1} + ${v1} = 4 · ${v1}.`]
+            });
+
+            // 2. 3.3 Term-Baukasten
+            const total = randInt(12, 30);
+            const kids = randInt(2, 6);
+            level33.push({
+                level: 1, topic: "3.3 Terme & Variable", type: "builder",
+                text: `Stelle den Term auf: ${total} Schokoladentafeln werden gleichmäßig an ${kids} Kinder verteilt.`,
+                blocks: [String(total), "·", ":", "+", "-", String(kids), "x"],
+                answer: [`${total}/${kids}`, `${total}:${kids}`],
+                steps: ["„Gleichmäßig verteilen“ bedeutet dividieren (:).", `Term: ${total} : ${kids}.`]
+            });
+
+            // 3. 3.3 Bruchnenner-Ausschluss
+            const numV = pick();
+            const denC = randInt(2, 5);
+            level33.push({
+                level: 1, topic: "3.3 Terme & Variable", type: "input",
+                text: "Welche Zahl darf für x NICHT eingesetzt werden?",
+                expr: `${numV} / (x - ${denC})`,
+                answer: [String(denC), `x=${denC}`],
+                steps: ["Der Nenner eines Bruches darf niemals 0 sein.", `x - ${denC} = 0  →  x = ${denC}.`]
+            });
+
+            // 4. 3.3 Einsetzen
+            const m = randInt(2, 5), xVal = randInt(3, 8), s = randInt(1, 4);
+            level33.push({
+                level: 1, topic: "3.3 Terme & Variable", type: "input",
+                text: `Berechne den Wert des Terms für x = ${xVal}:`,
+                expr: `${m} · (x + ${s})`,
+                answer: [String(m * (xVal + s))],
+                steps: [`Setze x = ${xVal} ein: ${m} · (${xVal} + ${s}).`, `${m} · ${xVal + s} = ${m * (xVal + s)}.`]
+            });
+
+            // Danach gemischte Aufgaben aus 3.4 - 3.6
+            const vA = pick(), c1 = randInt(2, 6), c2 = randInt(2, 6);
+            const other = [
+                {
+                    level: 1, topic: "3.4 Terme addieren/subtrahieren", type: "input",
+                    text: "Fasse zusammen:",
+                    expr: `${c1}${vA} + ${c2}${vA}`,
+                    answer: [`${c1 + c2}${vA}`],
+                    steps: [`Addiere die Zahlen vor ${vA}: ${c1} + ${c2} = ${c1 + c2}.`, `Ergebnis: ${c1 + c2}${vA}.`]
+                },
+                {
+                    level: 1, topic: "3.5 Terme multiplizieren", type: "input",
+                    text: "Multipliziere aus:",
+                    expr: `${c1} · (${vA} + ${c2})`,
+                    answer: [`${c1}${vA}+${c1 * c2}`, `${c1 * c2}+${c1}${vA}`],
+                    steps: [`${c1} · ${vA} = ${c1}${vA}`, `${c1} · ${c2} = ${c1 * c2}`, `Ergebnis: ${c1}${vA} + ${c1 * c2}.`]
+                },
+                {
+                    level: 1, topic: "3.6 Binomische Formeln", type: "input",
+                    text: "Wende die 1. binomische Formel an:",
+                    expr: `(x + ${c1})²`,
+                    answer: [`x^2+${2 * c1}x+${c1 * c1}`, `x²+${2 * c1}x+${c1 * c1}`],
+                    steps: [`x² + 2 · x · ${c1} + ${c1}²`, `Ergebnis: x^2 + ${2 * c1}x + ${c1 * c1}.`]
+                }
+            ];
+
+            return [...level33, ...other];
+        }
+
+        function generateLevel2Questions() {
+            const qs = [];
+            const vars = ["a", "b", "x", "y", "m"];
+            const pick = () => vars[randInt(0, vars.length - 1)];
+
+            const a1 = randInt(8, 16), b1 = randInt(2, 6), v1 = pick();
+            qs.push({
+                level: 2, topic: "3.4 Terme addieren/subtrahieren", type: "input",
+                text: "Löse die Klammer auf und vereinfache:",
+                expr: `${a1} - (${v1} + ${b1})`,
+                answer: [`${a1 - b1}-${v1}`, `-${v1}+${a1 - b1}`],
+                steps: ["Vor der Klammer steht ein Minus – alle Vorzeichen drehen sich um.", `${a1} - ${v1} - ${b1} = ${a1 - b1} - ${v1}.`]
+            });
+
+            // Zusammenfassen mit zwei Variablen (beide mit zufälligen Koeffizienten)
+            const pairPool = [["x", "y"], ["a", "b"], ["m", "n"]];
+            const [vx, vy] = pairPool[randInt(0, pairPool.length - 1)];
+            const cx1 = randInt(5, 10), cx2 = randInt(1, 4), cx3 = randInt(1, 3);
+            const cy1 = randInt(2, 6), cy2 = randInt(1, 4);
+            const resX = cx1 - cx2 + cx3;
+            const resY = cy1 + cy2;
+            qs.push({
+                level: 2, topic: "3.4 Terme addieren/subtrahieren", type: "input",
+                text: "Fasse gleichartige Glieder zusammen:",
+                expr: `${cx1}${vx} + ${cy1}${vy} - ${cx2}${vx} + ${cx3}${vx} + ${cy2}${vy}`,
+                answer: [`${resX}${vx}+${resY}${vy}`, `${resY}${vy}+${resX}${vx}`],
+                steps: [
+                    `Sortiere nach Variablen: (${cx1} - ${cx2} + ${cx3})${vx} + (${cy1} + ${cy2})${vy}.`,
+                    `Ergebnis: ${resX}${vx} + ${resY}${vy}.`
+                ]
+            });
+
+            const k3 = randInt(2, 5), m3 = randInt(2, 6), v3 = pick();
+            qs.push({
+                level: 2, topic: "3.5 Terme multiplizieren", type: "input",
+                text: "Multipliziere aus (achte auf Potenzen):",
+                expr: `${v3} · (${k3}${v3} + ${m3})`,
+                answer: [`${k3}${v3}^2+${m3}${v3}`, `${k3}${v3}²+${m3}${v3}`],
+                steps: [`${v3} · ${k3}${v3} = ${k3}${v3}²`, `${v3} · ${m3} = ${m3}${v3}.`]
+            });
+
+            const v5 = pick(), b5 = randInt(2, 6);
+            qs.push({
+                level: 2, topic: "3.6 Binomische Formeln", type: "input",
+                text: "Wende die 2. binomische Formel an:",
+                expr: `(${v5} - ${b5})²`,
+                answer: [`${v5}^2-${2 * b5}${v5}+${b5 * b5}`, `${v5}²-${2 * b5}${v5}+${b5 * b5}`],
+                steps: [`${v5}² - 2 · ${v5} · ${b5} + ${b5}²`, `Ergebnis: ${v5}^2 - ${2 * b5}${v5} + ${b5 * b5}.`]
+            });
+
+            const v7 = pick(), b7 = randInt(2, 7);
+            qs.push({
+                level: 2, topic: "3.6 Binomische Formeln", type: "input",
+                text: "Wende die 3. binomische Formel an:",
+                expr: `(${v7} + ${b7})(${v7} - ${b7})`,
+                answer: [`${v7}^2-${b7 * b7}`, `${v7}²-${b7 * b7}`],
+                steps: [`Formel: (a + b)(a - b) = a² - b²`, `Ergebnis: ${v7}^2 - ${b7 * b7}.`]
+            });
+
+            // Reihenfolge zufällig mischen, damit Stufe 2 nicht immer gleich startet
+            for (let i = qs.length - 1; i > 0; i--) {
+                const j = randInt(0, i);
+                [qs[i], qs[j]] = [qs[j], qs[i]];
+            }
+
+            return qs;
+        }
+
+        function generateLevel3Questions() {
+            const p1 = randInt(1, 5), q1 = randInt(1, 5);
+            const k2 = randInt(2, 7);
+            const b4 = randInt(2, 4);
+            return [
+                {
+                    level: 3, topic: "3.5 Terme multiplizieren", type: "input",
+                    text: "Multipliziere die Klammern aus und fasse zusammen:",
+                    expr: `(x + ${p1}) · (x + ${q1})`,
+                    answer: [`x^2+${p1 + q1}x+${p1 * q1}`, `x²+${p1 + q1}x+${p1 * q1}`],
+                    steps: [`x² + ${q1}x + ${p1}x + ${p1 * q1}`, `Ergebnis: x^2 + ${p1 + q1}x + ${p1 * q1}.`]
+                },
+                {
+                    level: 3, topic: "3.6 Binomische Formeln", type: "input",
+                    text: "Welches Binom wurde hier quadriert? (z. B. (3a+b)^2)",
+                    expr: `${k2 * k2}a² + ${2 * k2}ab + b²`,
+                    answer: [`(${k2}a+b)^2`, `(${k2}a+b)²`, `(b+${k2}a)^2`],
+                    steps: [`Wurzel aus ${k2 * k2}a² ist ${k2}a.`, `Ergebnis: (${k2}a + b)^2.`]
+                },
+                {
+                    level: 3, topic: "3.6 Binomische Formeln", type: "input",
+                    text: "Vereinfache so weit wie möglich:",
+                    expr: `(x + ${b4})² - x²`,
+                    answer: [`${2 * b4}x+${b4 * b4}`, `${b4 * b4}+${2 * b4}x`],
+                    steps: [`x² + ${2 * b4}x + ${b4 * b4} - x²`, `Ergebnis: ${2 * b4}x + ${b4 * b4}.`]
+                }
+            ];
+        }
+
+        function generateLevel4Questions() {
+            const k1 = randInt(4, 8), m1 = randInt(2, 3), n1 = randInt(2, 5), p1 = randInt(2, 6);
+            const a2 = randInt(2, 4), b2 = randInt(2, 5), c2 = randInt(1, 3), d2 = randInt(2, 5);
+            return [
+                {
+                    level: 4, topic: "Terme vereinfachen", type: "input",
+                    text: "Löse die Klammern auf und fasse zusammen:",
+                    expr: `${k1}a - (${m1}a - ${n1}b) + ${p1}b`,
+                    answer: [`${k1 - m1}a+${n1 + p1}b`, `${n1 + p1}b+${k1 - m1}a`],
+                    steps: [`${k1}a - ${m1}a + ${n1}b + ${p1}b`, `Ergebnis: ${k1 - m1}a + ${n1 + p1}b.`]
+                },
+                {
+                    level: 4, topic: "Terme vereinfachen", type: "input",
+                    text: "Multipliziere aus und vereinfache:",
+                    expr: `${a2}(2x + ${b2}) - ${c2}(x - ${d2})`,
+                    answer: [`${a2 * 2 - c2}x+${a2 * b2 + c2 * d2}`, `${a2 * b2 + c2 * d2}+${a2 * 2 - c2}x`],
+                    steps: [`${a2 * 2}x + ${a2 * b2} - ${c2}x + ${c2 * d2}`, `Ergebnis: ${a2 * 2 - c2}x + ${a2 * b2 + c2 * d2}.`]
+                }
+            ];
+        }
+
+        function generateLevel5Questions() {
+            const a1 = randInt(2, 4), b1 = randInt(2, 4), c1 = randInt(1, 4);
+            const rem = a1 * c1 - b1;
+            return [
+                {
+                    level: 5, topic: "Meister: Doppelklammern", type: "input",
+                    text: "Multipliziere aus und fasse zusammen:",
+                    expr: `(${a1}x + ${b1})(x - ${c1}) ${rem > 0 ? '+ ' + rem + 'x' : ''}`,
+                    answer: [`${a1}x^2-${b1 * c1}`, `${a1}x²-${b1 * c1}`],
+                    steps: [`${a1}x² - ${a1 * c1}x + ${b1}x - ${b1 * c1}`, `Ergebnis: ${a1}x^2 - ${b1 * c1}.`]
+                },
+                {
+                    level: 5, topic: "Meister: Binome", type: "input",
+                    text: "Vereinfache so weit wie möglich:",
+                    expr: "(x + y)² + (x - y)²",
+                    answer: ["2x^2+2y^2", "2x²+2y²"],
+                    steps: ["x² + 2xy + y² + x² - 2xy + y²", "Ergebnis: 2x^2 + 2y^2."]
+                }
+            ];
+        }
+
+        function generateQuestionsForLevel(level) {
+            if (level === 1) return generateLevel1Questions();
+            if (level === 2) return generateLevel2Questions();
+            if (level === 3) return generateLevel3Questions();
+            if (level === 4) return generateLevel4Questions();
+            return generateLevel5Questions();
+        }
+
+        // --- SPIELLOGIK ---
+        function startTraining() {
+            const nameInput = document.getElementById('input-name').value.trim();
+            const errEl = document.getElementById('login-error');
+            if (!nameInput) {
+                errEl.textContent = "Bitte gib deinen Vornamen ein.";
+                errEl.classList.remove('hidden');
+                return;
+            }
+            errEl.classList.add('hidden');
+            studentName = nameInput;
+            selectedLevel = 1;
+            totalXP = 0;
+            streak = 0;
+            lastLevelErrors = null;
+            lastLevelTime = null;
+
+            document.getElementById('display-student-name').textContent = studentName;
+            document.getElementById('display-xp').textContent = `${totalXP} XP`;
+            document.getElementById('header-user-info').classList.remove('hidden');
+
+            startLevel(1);
+        }
+
+        function startLevel(lvl) {
+            selectedLevel = lvl;
+            queue = generateQuestionsForLevel(lvl);
+            totalInitialQuestions = queue.length;
+            retryQueue = [];
+            isRetryRound = false;
+            firstTryCorrect = 0;
+            solvedCount = 0;
+            levelStartTime = Date.now();
+            totalErrorsInLevel = 0;
+            topicErrorsInLevel = {};
+            showView('view-game');
+            nextQuestion();
+        }
+
+        function nextQuestion() {
+            if (queue.length === 0) {
+                if (retryQueue.length > 0) {
+                    queue = [...retryQueue];
+                    retryQueue = [];
+                    isRetryRound = true;
+                } else {
+                    finishLevel();
+                    return;
+                }
+            }
+            currentQuestion = queue.shift();
+            attempts = 0;
+            hintIndex = 0;
+            builderSelection = [];
+
+            document.getElementById('badge-level').textContent = `Stufe ${selectedLevel}`;
+            document.getElementById('badge-topic').textContent = currentQuestion.topic;
+            const stEl = document.getElementById('badge-streak');
+            if (streak >= 2) {
+                stEl.textContent = `🔥 ${streak}`;
+                stEl.classList.remove('hidden');
+            } else {
+                stEl.classList.add('hidden');
+            }
+
+            const progressNum = Math.min(totalInitialQuestions, solvedCount + 1);
+            document.getElementById('progress-text').textContent = isRetryRound
+                ? `Wiederholung (${queue.length + 1} übrig)`
+                : `Aufgabe ${progressNum} / ${totalInitialQuestions}`;
+            document.getElementById('progress-bar').style.width = `${Math.round((solvedCount / totalInitialQuestions) * 100)}%`;
+
+            document.getElementById('question-text').textContent = currentQuestion.text;
+
+            const svgEl = document.getElementById('question-svg');
+            if (currentQuestion.svg) {
+                svgEl.innerHTML = currentQuestion.svg;
+                svgEl.classList.remove('hidden');
+            } else {
+                svgEl.classList.add('hidden');
+            }
+
+            const exprWrap = document.getElementById('question-expr-wrap');
+            if (currentQuestion.expr) {
+                document.getElementById('question-expr').textContent = currentQuestion.expr;
+                exprWrap.classList.remove('hidden');
+            } else {
+                exprWrap.classList.add('hidden');
+            }
+
+            // Alle Eingabebereiche zurücksetzen
+            ['area-input', 'area-mc', 'area-builder', 'area-match', 'feedback-box', 'next-wrap', 'fraction-helper'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById('btn-hint').classList.remove('hidden');
+
+            if (currentQuestion.type === 'mc') {
+                const mc = document.getElementById('area-mc');
+                mc.innerHTML = currentQuestion.options.map(opt =>
+                    `<button type="button" onclick="checkMcAnswer('${opt.replace(/'/g, "\\'")}')" class="p-4 rounded-2xl border-2 border-slate-200 hover:border-indigo-500 hover:bg-indigo-50 font-bold text-lg text-slate-800 transition active:scale-95">${opt}</button>`
+                ).join('');
+                mc.classList.remove('hidden');
+            } else if (currentQuestion.type === 'builder') {
+                document.getElementById('builder-output').textContent = '';
+                document.getElementById('builder-blocks').innerHTML = currentQuestion.blocks.map(b =>
+                    `<button type="button" onclick="addBuilderBlock('${b}')" class="px-4 py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 font-extrabold text-indigo-800 text-lg transition">${b}</button>`
+                ).join('');
+                document.getElementById('area-builder').classList.remove('hidden');
+            } else {
+                const inp = document.getElementById('answer-input');
+                inp.value = '';
+                document.getElementById('area-input').classList.remove('hidden');
+                setTimeout(() => inp.focus(), 50);
+            }
+        }
+
+        function insertSymbol(sym) {
+            const inp = document.getElementById('answer-input');
+            const start = inp.selectionStart ?? inp.value.length;
+            const end = inp.selectionEnd ?? inp.value.length;
+            inp.value = inp.value.slice(0, start) + sym + inp.value.slice(end);
+            inp.focus();
+            inp.setSelectionRange(start + sym.length, start + sym.length);
+        }
+
+        function toggleFractionHelper() {
+            document.getElementById('fraction-helper').classList.toggle('hidden');
+        }
+
+        function applyFraction() {
+            const n = document.getElementById('frac-num').value.trim();
+            const d = document.getElementById('frac-den').value.trim();
+            if (!n || !d) return;
+            const frac = (n.length > 1 || d.length > 1) ? `(${n})/(${d})` : `${n}/${d}`;
+            insertSymbol(frac);
+            document.getElementById('frac-num').value = '';
+            document.getElementById('frac-den').value = '';
+            document.getElementById('fraction-helper').classList.add('hidden');
+        }
+
+        function addBuilderBlock(b) {
+            builderSelection.push(b);
+            document.getElementById('builder-output').textContent = builderSelection.join(' ');
+        }
+
+        function clearBuilder() {
+            builderSelection = [];
+            document.getElementById('builder-output').textContent = '';
+        }
+
+        function checkMcAnswer(opt) {
+            const isCorrect = currentQuestion.answer.map(normalize).includes(normalize(opt));
+            processResult(isCorrect);
+        }
+
+        function checkAnswer() {
+            const raw = currentQuestion.type === 'builder'
+                ? builderSelection.join('')
+                : document.getElementById('answer-input').value;
+            if (!raw.trim()) return;
+            const isCorrect = currentQuestion.answer.map(normalize).includes(normalize(raw));
+            processResult(isCorrect);
+        }
+
+        function processResult(isCorrect) {
+            const fb = document.getElementById('feedback-box');
+            if (isCorrect) {
+                playTone('ok');
+                const xpGain = attempts === 0 ? 25 : 10;
+                totalXP += xpGain;
+                streak++;
+                if (attempts === 0 && !isRetryRound) firstTryCorrect++;
+                solvedCount++;
+                document.getElementById('display-xp').textContent = `${totalXP} XP`;
+                fb.className = "mt-4 p-4 rounded-2xl border bg-emerald-50 border-emerald-200 text-emerald-800 text-sm font-bold";
+                fb.innerHTML = `✅ Richtig! +${xpGain} XP`;
+                fb.classList.remove('hidden');
+                document.getElementById('next-wrap').classList.remove('hidden');
+                document.getElementById('btn-hint').classList.add('hidden');
+            } else {
+                playTone('err');
+                attempts++;
+                totalErrorsInLevel++;
+                if (currentQuestion.topic) {
+                    topicErrorsInLevel[currentQuestion.topic] = (topicErrorsInLevel[currentQuestion.topic] || 0) + 1;
+                }
+                streak = 0;
+                if (attempts === 1) retryQueue.push(currentQuestion);
+                const step = currentQuestion.steps[Math.min(attempts - 1, currentQuestion.steps.length - 1)] || "Versuche es noch einmal!";
+                fb.className = "mt-4 p-4 rounded-2xl border bg-rose-50 border-rose-200 text-rose-800 text-sm font-semibold";
+                fb.innerHTML = `❌ Noch nicht ganz. <span class="font-normal">${step}</span>`;
+                fb.classList.remove('hidden');
+            }
+        }
+
+        function buyHint() {
+            if (totalXP < 20) {
+                const fb = document.getElementById('feedback-box');
+                fb.className = "mt-4 p-4 rounded-2xl border bg-amber-50 border-amber-200 text-amber-800 text-sm font-semibold";
+                fb.textContent = "Du brauchst mindestens 20 XP für einen Tipp.";
+                fb.classList.remove('hidden');
+                return;
+            }
+            totalXP -= 20;
+            document.getElementById('display-xp').textContent = `${totalXP} XP`;
+            const step = currentQuestion.steps[0] || "Schau dir die Rechenzeichen genau an.";
+            const fb = document.getElementById('feedback-box');
+            fb.className = "mt-4 p-4 rounded-2xl border bg-amber-50 border-amber-200 text-amber-900 text-sm font-semibold";
+            fb.innerHTML = `💡 Tipp (-20 XP): ${step}`;
+            fb.classList.remove('hidden');
+        }
+
+        async function finishLevel() {
+            playTone('lvl');
+            const elapsedSec = Math.round((Date.now() - levelStartTime) / 1000);
+            const percent = Math.round((firstTryCorrect / Math.max(1, totalInitialQuestions)) * 100);
+
+            await saveResult({
+                student_class: studentClass,
+                student_name: studentName,
+                level: `Stufe ${selectedLevel}`,
+                first_try: `${percent}%`,
+                xp: totalXP
+            }, elapsedSec, totalErrorsInLevel, topicErrorsInLevel);
+
+            document.getElementById('levelup-title').textContent = selectedLevel < 5
+                ? `Glückwunsch! Stufe ${selectedLevel} geschafft!`
+                : `Alle 5 Stufen gemeistert!`;
+            document.getElementById('levelup-stats').textContent = `${percent}% im 1. Versuch richtig · Zeit: ${elapsedSec} Sek. · Gesamt: ${totalXP} XP`;
+
+            // Eigener Rekord
+            const recEl = document.getElementById('levelup-record');
+            if (lastLevelErrors !== null && totalErrorsInLevel < lastLevelErrors) {
+                recEl.textContent = "🌟 Persönlicher Rekord: Weniger Fehler als in der vorigen Stufe!";
+                recEl.classList.remove('hidden');
+            } else if (lastLevelTime !== null && elapsedSec < lastLevelTime) {
+                recEl.textContent = "⚡ Persönlicher Rekord: Schneller als in der vorigen Stufe!";
+                recEl.classList.remove('hidden');
+            } else {
+                recEl.classList.add('hidden');
+            }
+            lastLevelErrors = totalErrorsInLevel;
+            lastLevelTime = elapsedSec;
+
+            // Badges
+            const badges = [];
+            if (percent === 100) badges.push('<span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold">🏆 Fehlerfrei-Held</span>');
+            if (elapsedSec <= totalInitialQuestions * 18) badges.push('<span class="px-3 py-1 rounded-full bg-sky-100 text-sky-800 text-xs font-extrabold">⚡ Blitzrechner</span>');
+            if (isRetryRound) badges.push('<span class="px-3 py-1 rounded-full bg-purple-100 text-purple-800 text-xs font-extrabold">💪 Dranbleiber</span>');
+            document.getElementById('levelup-badges').innerHTML = badges.join('');
+
+            // Gemeinsames Ziel (2.000 XP)
+            const localRows = JSON.parse(localStorage.getItem('mathe_terme_results') || '[]');
+            const sumXP = localRows.reduce((s, r) => s + (parseInt(r.xp) || 0), 0);
+            document.getElementById('goal-xp-text').textContent = `${sumXP} / 2.000 XP`;
+            document.getElementById('goal-xp-bar').style.width = `${Math.min(100, Math.round((sumXP / 2000) * 100))}%`;
+
+            const btn = document.getElementById('btn-next-level');
+            if (selectedLevel < 5) {
+                btn.textContent = `Weiter zu Stufe ${selectedLevel + 1} →`;
+            } else {
+                btn.textContent = `Nochmal von vorne üben ↻`;
+            }
+
+            showView('view-levelup');
+        }
+
+        function proceedToNextLevel() {
+            if (selectedLevel < 5) {
+                startLevel(selectedLevel + 1);
+            } else {
+                startLevel(1);
+            }
+        }
+
+        async function saveResult(entry, durationSec = null, errors = 0, topicErrors = {}) {
+            if (supabaseClient) {
+                try { await supabaseClient.from('results').insert([entry]); } catch (e) {}
+            }
+            const data = JSON.parse(localStorage.getItem('mathe_terme_results') || '[]');
+            data.unshift({
+                timestamp: Date.now(),
+                date: new Date().toLocaleDateString('de-AT') + ' ' + new Date().toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' }),
+                studentClass: entry.student_class,
+                studentName: entry.student_name,
+                level: entry.level,
+                firstTry: entry.first_try,
+                xp: entry.xp,
+                durationSec,
+                errors,
+                topicErrors
+            });
+            localStorage.setItem('mathe_terme_results', JSON.stringify(data));
+        }
+
+        // --- LEHRER-BEREICH ---
+        function openTeacherLogin() {
+            document.getElementById('teacher-pw').value = '';
+            document.getElementById('teacher-pw-error').classList.add('hidden');
+            showView('view-teacher-login');
+        }
+
+        function checkTeacherLogin() {
+            const pw = document.getElementById('teacher-pw').value;
+            if (pw === 'mathe2026') {
+                loadTeacherDashboard();
+                showView('view-teacher');
+            } else {
+                document.getElementById('teacher-pw-error').classList.remove('hidden');
+            }
+        }
+
+        async function loadTeacherDashboard() {
+            let rows = JSON.parse(localStorage.getItem('mathe_terme_results') || '[]');
+            if (supabaseClient) {
+                try {
+                    const { data } = await supabaseClient.from('results').select('*').order('created_at', { ascending: false });
+                    if (data && data.length > 0) {
+                        rows = data.map(r => ({
+                            date: r.created_at ? new Date(r.created_at).toLocaleString('de-AT') : '',
+                            studentName: r.student_name,
+                            level: r.level,
+                            firstTry: r.first_try,
+                            xp: r.xp
+                        }));
+                    }
+                } catch (e) {}
+            }
+            teacherAllRows = rows;
+            applyTeacherFilters();
+        }
+
+        function applyTeacherFilters() {
+            const search = (document.getElementById('teacher-search').value || '').toLowerCase();
+            const lvl = document.getElementById('teacher-filter-level').value;
+            const filtered = teacherAllRows.filter(r => {
+                const matchName = !search || (r.studentName || '').toLowerCase().includes(search);
+                const matchLvl = !lvl || r.level === lvl;
+                return matchName && matchLvl;
+            });
+
+            document.getElementById('kpi-count').textContent = filtered.length;
+            const totalXPVal = filtered.reduce((s, r) => s + (parseInt(r.xp) || 0), 0);
+            const percents = filtered.map(r => parseInt(String(r.firstTry).replace('%', '')) || 0);
+            const avg = percents.length ? Math.round(percents.reduce((a, b) => a + b, 0) / percents.length) : 0;
+            const lowCount = percents.filter(p => p < 50).length;
+
+            document.getElementById('kpi-avg').textContent = `${avg}%`;
+            document.getElementById('kpi-xp').textContent = totalXPVal;
+            document.getElementById('kpi-low').textContent = lowCount;
+
+            // Themen-Fehler-Analyse aus lokalen Ergebnissen
+            const localData = JSON.parse(localStorage.getItem('mathe_terme_results') || '[]');
+            const aggTopics = {};
+            localData.forEach(r => {
+                if (r.topicErrors && typeof r.topicErrors === 'object') {
+                    Object.entries(r.topicErrors).forEach(([t, cnt]) => {
+                        aggTopics[t] = (aggTopics[t] || 0) + (parseInt(cnt) || 0);
+                    });
+                }
+            });
+            const sortedTopics = Object.entries(aggTopics).sort((a, b) => b[1] - a[1]).slice(0, 5);
+            const topicBox = document.getElementById('teacher-topic-analysis');
+            const topicBars = document.getElementById('teacher-topic-bars');
+            if (sortedTopics.length > 0) {
+                const maxErr = sortedTopics[0][1];
+                topicBars.innerHTML = sortedTopics.map(([topic, cnt]) => {
+                    const w = Math.max(8, Math.round((cnt / maxErr) * 100));
+                    return `<div>
+                        <div class="flex justify-between text-xs font-semibold text-slate-700 mb-0.5">
+                            <span>${topic}</span>
+                            <span class="text-rose-600">${cnt} Fehler</span>
+                        </div>
+                        <div class="w-full bg-slate-200 rounded-full h-2">
+                            <div class="bg-rose-500 h-2 rounded-full" style="width:${w}%"></div>
+                        </div>
+                    </div>`;
+                }).join('');
+                topicBox.classList.remove('hidden');
+            } else {
+                topicBox.classList.add('hidden');
+            }
+
+            const tbody = document.getElementById('teacher-table-body');
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-6 text-center text-slate-400">Noch keine Ergebnisse vorhanden.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = filtered.map(r => {
+                const p = parseInt(String(r.firstTry).replace('%', '')) || 0;
+                const badgeClass = p >= 80
+                    ? 'bg-emerald-100 text-emerald-800'
+                    : p >= 50
+                        ? 'bg-amber-100 text-amber-800'
+                        : 'bg-rose-100 text-rose-800';
+                return `<tr class="hover:bg-slate-50">
+                    <td class="px-4 py-3 font-bold text-slate-800">${r.studentName || ''}</td>
+                    <td class="px-4 py-3 text-slate-600">${r.level || ''}</td>
+                    <td class="px-4 py-3"><span class="px-2.5 py-1 rounded-full text-xs font-extrabold ${badgeClass}">${r.firstTry || '0%'}</span></td>
+                    <td class="px-4 py-3 font-semibold text-slate-700">${r.xp || 0}</td>
+                    <td class="px-4 py-3 text-xs text-slate-500">${r.date || ''}</td>
+                </tr>`;
+            }).join('');
+        }
+
+        function exportTeacherCSV() {
+            const header = ['Vorname', 'Stufe', 'Richtig (1. Versuch)', 'XP', 'Datum'];
+            const lines = [header.join(';')];
+            teacherAllRows.forEach(r => {
+                lines.push([r.studentName || '', r.level || '', r.firstTry || '', r.xp || 0, r.date || ''].join(';'));
+            });
+            const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'mathe-ergebnisse.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function cleanupOldResults() {
+            const limit = Date.now() - 30 * 24 * 60 * 60 * 1000;
+            const local = JSON.parse(localStorage.getItem('mathe_terme_results') || '[]');
+            const kept = local.filter(r => !r.timestamp || r.timestamp >= limit);
+            localStorage.setItem('mathe_terme_results', JSON.stringify(kept));
+            loadTeacherDashboard();
+        }
+    </script>
+</body>
+</html>
